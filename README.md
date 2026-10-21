@@ -2,6 +2,8 @@
 
 A modern, mobile-first photo collage application built with React, TypeScript, and Konva.
 
+**Try it in your browser:** https://jn0v.github.io/PixCollage/
+
 ## Features
 
 - 📸 **Image Management**: Add, crop, rotate, and resize images
