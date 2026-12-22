@@ -1,3 +1,7 @@
+<!-- workline
+sources: [package.json, capacitor.config.ts, android/variables.gradle, android/app/src/main/AndroidManifest.xml]
+checked: 5020caf
+-->
 # F-Droid Compliance Guide
 
 This project is intended to be published on F-Droid. Follow these requirements to stay compliant:

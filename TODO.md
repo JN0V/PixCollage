@@ -1,3 +1,7 @@
+<!-- workline
+sources: [src/components/PixCollage.tsx, src/hooks/useSafeArea.ts, src/utils/zigzagPattern.ts]
+checked: 7a06b10
+-->
 # TODO - Future Optimizations
 
 ## Performance Optimizations (Not Yet Needed)

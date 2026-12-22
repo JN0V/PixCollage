@@ -1,3 +1,7 @@
+<!-- workline
+sources: [capacitor.config.ts, package.json, vite.config.ts]
+checked: 5020caf
+-->
 # Mobile Packaging with Capacitor
 
 This project can be embedded into native shells using Capacitor.
