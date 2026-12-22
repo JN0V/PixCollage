@@ -1,0 +1,9 @@
+name: workline setup
+description: What deploy-pages.yml installs, for workline's tester and developer.
+runs:
+  using: composite
+  steps:
+    # Vitest 4 and rolldown-vite need Node 20.19 or later; the build uses 22.
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22

@@ -1,3 +1,7 @@
+<!-- workline
+sources: [package.json, src/components/PixCollage.tsx, src/i18n/config.ts, capacitor.config.ts]
+checked: 7a5bd7e
+-->
 # PixCollage
 
 A modern, mobile-first photo collage application built with React, TypeScript, and Konva.
