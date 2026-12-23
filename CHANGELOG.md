@@ -24,6 +24,9 @@ All notable changes to PixCollage will be documented in this file.
 - Created `useImageHandlers` hook for image loading utilities
 - Integrated `MobileFiltersPanel` component
 
+### Fixed
+- Filter panel labels, its reset button and close hover text, and the canvas size dialog title are now translated (no more French or raw keys such as `mobile.reset` and `canvas.size` in English)
+
 ## [1.2.0] - 2025-11-09
 
 Major code refactoring and multi-touch gesture improvements.
