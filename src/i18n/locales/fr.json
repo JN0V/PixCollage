@@ -49,8 +49,8 @@
   "canvas": {
     "startCollage": "Commencez votre collage !",
     "dragImages": "Glissez-déposez des images ici ou cliquez sur Ajouter des images",
-    "imageCount": "{{count}} élément",
-    "imageCount_plural": "{{count}} éléments",
+    "imageCount_one": "{{count}} élément",
+    "imageCount_other": "{{count}} éléments",
     "imageSelected": "Sélectionné",
     "newText": "Nouveau texte",
     "addText": "Texte",
@@ -123,8 +123,8 @@
     "doNotClose": "Ne fermez pas cette fenêtre"
   },
   "toast": {
-    "imageAdded": "{{count}} image ajoutée",
-    "imageAdded_plural": "{{count}} images ajoutées",
+    "imageAdded_one": "{{count}} image ajoutée",
+    "imageAdded_other": "{{count}} images ajoutées",
     "exportReady": "Export prêt: utilisez le partage pour enregistrer l'image",
     "exportSaved": "Enregistré: Documents/{{filename}}",
     "exportUnavailable": "Export prêt. Enregistrement/partage indisponible",

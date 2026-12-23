@@ -49,8 +49,8 @@
   "canvas": {
     "startCollage": "Start your collage!",
     "dragImages": "Drag and drop images here or click Add Images",
-    "imageCount": "{{count}} element",
-    "imageCount_plural": "{{count}} elements",
+    "imageCount_one": "{{count}} element",
+    "imageCount_other": "{{count}} elements",
     "imageSelected": "Selected",
     "newText": "New Text",
     "addText": "Text",
@@ -123,8 +123,8 @@
     "doNotClose": "Do not close this window"
   },
   "toast": {
-    "imageAdded": "{{count}} image added",
-    "imageAdded_plural": "{{count}} images added",
+    "imageAdded_one": "{{count}} image added",
+    "imageAdded_other": "{{count}} images added",
     "exportReady": "Export ready: use share to save the image",
     "exportSaved": "Saved: Documents/{{filename}}",
     "exportUnavailable": "Export ready. Save/share unavailable",
