@@ -56,7 +56,8 @@
     "addText": "Texte",
     "addEmoji": "Emoji",
     "editText": "Éditer le texte",
-    "selectEmoji": "Sélectionner emoji"
+    "selectEmoji": "Sélectionner emoji",
+    "size": "Taille du canvas"
   },
   "text": {
     "placeholder": "Entrez votre texte...",
@@ -77,6 +78,7 @@
     "backward": "Reculer",
     "delete": "Supprimer",
     "apply": "Appliquer",
+    "reset": "Réinitialiser",
     "cancel": "Annuler",
     "close": "Fermer",
     "language": "Langue",

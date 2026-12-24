@@ -704,7 +704,7 @@ const PixCollage = () => {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowCanvasSizeMenu(false)}>
           <div className="bg-white rounded-xl shadow-2xl p-6 max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
             <h4 className="font-semibold text-gray-800 mb-4 text-lg">
-              {t('canvas.size') || 'Taille du canvas'}
+              {t('canvas.size')}
             </h4>
             <div className="space-y-2">
               {canvasPresets.map(preset => (

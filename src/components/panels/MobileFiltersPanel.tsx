@@ -44,7 +44,7 @@ const MobileFiltersPanelInner: React.FC<MobileFiltersPanelProps> = ({
             <button
               onClick={onClose}
               className="p-1 rounded hover:bg-gray-100"
-              title="Fermer"
+              title={t('mobile.close')}
             >
               <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -56,7 +56,7 @@ const MobileFiltersPanelInner: React.FC<MobileFiltersPanelProps> = ({
             {/* Brightness */}
             <div>
               <label className="text-xs font-medium text-gray-600 flex justify-between">
-                <span>Luminosité</span>
+                <span>{t('sidebar.brightness')}</span>
                 <span className="text-indigo-600">{filters.brightness}%</span>
               </label>
               <input
@@ -72,7 +72,7 @@ const MobileFiltersPanelInner: React.FC<MobileFiltersPanelProps> = ({
             {/* Contrast */}
             <div>
               <label className="text-xs font-medium text-gray-600 flex justify-between">
-                <span>Contraste</span>
+                <span>{t('sidebar.contrast')}</span>
                 <span className="text-indigo-600">{filters.contrast}%</span>
               </label>
               <input
@@ -88,7 +88,7 @@ const MobileFiltersPanelInner: React.FC<MobileFiltersPanelProps> = ({
             {/* Saturation */}
             <div>
               <label className="text-xs font-medium text-gray-600 flex justify-between">
-                <span>Saturation</span>
+                <span>{t('sidebar.saturation')}</span>
                 <span className="text-indigo-600">{filters.saturation}%</span>
               </label>
               <input
@@ -104,7 +104,7 @@ const MobileFiltersPanelInner: React.FC<MobileFiltersPanelProps> = ({
             {/* Blur */}
             <div>
               <label className="text-xs font-medium text-gray-600 flex justify-between">
-                <span>Flou</span>
+                <span>{t('sidebar.blur')}</span>
                 <span className="text-indigo-600">{filters.blur}px</span>
               </label>
               <input
@@ -127,7 +127,7 @@ const MobileFiltersPanelInner: React.FC<MobileFiltersPanelProps> = ({
                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 }`}
               >
-                N&B
+                {t('sidebar.grayscale')}
               </button>
               <button
                 onClick={() => onFilterChange('sepia', !filters.sepia)}
@@ -137,7 +137,7 @@ const MobileFiltersPanelInner: React.FC<MobileFiltersPanelProps> = ({
                     : 'bg-amber-100 text-amber-700 hover:bg-amber-200'
                 }`}
               >
-                Sépia
+                {t('sidebar.sepia')}
               </button>
             </div>
 
@@ -146,13 +146,13 @@ const MobileFiltersPanelInner: React.FC<MobileFiltersPanelProps> = ({
                 onClick={onReset}
                 className="px-3 py-2 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors"
               >
-                {t('mobile.reset') || 'Réinitialiser'}
+                {t('mobile.reset')}
               </button>
               <button
                 onClick={onClose}
                 className="px-3 py-2 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors"
               >
-                {t('mobile.apply') || 'Appliquer'}
+                {t('mobile.apply')}
               </button>
             </div>
           </div>
