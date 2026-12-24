@@ -791,6 +791,20 @@ const PixCollage = () => {
         progress={exportProgress}
       />
 
+      {/* Toast: a short message (images added, export result), above the export window */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-x-0 z-[300] flex justify-center px-4 pointer-events-none"
+          style={{ top: 'max(1rem, env(safe-area-inset-top))' }}
+        >
+          <div className="max-w-full w-fit px-3 py-1.5 rounded bg-black/80 text-white text-xs shadow break-words">
+            {toast}
+          </div>
+        </div>
+      )}
+
       {/* Emoji picker */}
       {showEmojiPicker && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" onClick={() => setShowEmojiPicker(false)}>
