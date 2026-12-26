@@ -29,6 +29,7 @@ All notable changes to PixCollage will be documented in this file.
 - Short messages show again for 2.2 seconds, above the export window: images added, where an Android export was saved or that saving and sharing were unavailable, and the web export download (lost since 1.2.0)
 - A free mode export now keeps the texts, emojis and stickers placed beside the photos, instead of cutting the image to the photos' box
 - A free mode export no longer cuts the accents and tails of a text at the edge of the content, and saves the whole canvas again when it holds no photo nor sticker
+- A free mode export of a text inside a photo stops at the photo again, with no empty strip at its edge: room for accents and tails is kept only where a text goes past the photos
 
 ## [1.2.0] - 2025-11-09
 

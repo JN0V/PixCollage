@@ -77,11 +77,25 @@ export const useExport = ({
         const hasImage = contentNodes.some((node) => node.getClassName() === 'Image');
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
 
+        // The photos' (and stickers') own bounds: room around a text is kept
+        // only on the sides where the text goes past them, so a text inside a
+        // photo adds no empty strip at the photo's edge.
+        let imgMinX = Infinity, imgMinY = Infinity, imgMaxX = -Infinity, imgMaxY = -Infinity;
+        if (hasImage) contentNodes.forEach((node) => {
+          if (node.getClassName() !== 'Image') return;
+          const r = node.getClientRect({ skipStroke: true, skipShadow: true });
+          imgMinX = Math.min(imgMinX, r.x);
+          imgMinY = Math.min(imgMinY, r.y);
+          imgMaxX = Math.max(imgMaxX, r.x + r.width);
+          imgMaxY = Math.max(imgMaxY, r.y + r.height);
+        });
+
         if (hasImage) contentNodes.forEach((node) => {
           const r = node.getClientRect({ skipStroke: true, skipShadow: true });
           // Konva's box of a text is one font size high per line: accents
           // and tails (É, p, y) and italic overhangs are drawn outside it.
-          // Grow it by a share of the font size, as drawn on the canvas.
+          // Grow it by a share of the font size, as drawn on the canvas,
+          // on each side where the box goes past the photos.
           let m = 0;
           if (node.getClassName() === 'Text') {
             const text = node as Konva.Text;
@@ -90,10 +104,11 @@ export const useExport = ({
             const fontSize = typeof text.fontSize === 'function' ? text.fontSize() * scale : r.height;
             m = TEXT_OVERHANG * fontSize;
           }
-          minX = Math.min(minX, r.x - m);
-          minY = Math.min(minY, r.y - m);
-          maxX = Math.max(maxX, r.x + r.width + m);
-          maxY = Math.max(maxY, r.y + r.height + m);
+          const left = r.x, top = r.y, right = r.x + r.width, bottom = r.y + r.height;
+          minX = Math.min(minX, left < imgMinX ? left - m : left);
+          minY = Math.min(minY, top < imgMinY ? top - m : top);
+          maxX = Math.max(maxX, right > imgMaxX ? right + m : right);
+          maxY = Math.max(maxY, bottom > imgMaxY ? bottom + m : bottom);
         });
 
         if (isFinite(minX) && isFinite(minY) && isFinite(maxX) && isFinite(maxY)) {
