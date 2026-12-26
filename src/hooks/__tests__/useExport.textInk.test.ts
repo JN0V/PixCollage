@@ -177,7 +177,8 @@ describe('useExport, a text kept as its letters are measured', () => {
 // than twice their height measured at the size on screen (hinting). A canvas
 // context measures them at the export's size: it is stubbed here, its ink
 // `grow` export pixels taller above and below than the text's own measure.
-function stubCanvas(ink: Ink, grow: number) {
+// `right`, where given, is the line's ink right of its start at that size.
+function stubCanvas(ink: Ink, grow: number, right?: (size: number) => number) {
   const ctx = {
     font: '',
     measureText(s: string) {
@@ -187,7 +188,7 @@ function stubCanvas(ink: Ink, grow: number) {
         actualBoundingBoxAscent: ink.above * size + grow,
         actualBoundingBoxDescent: ink.below * size + grow,
         actualBoundingBoxLeft: 0,
-        actualBoundingBoxRight: s.length * size,
+        actualBoundingBoxRight: right ? right(size) : s.length * size,
       };
     },
   };
@@ -222,6 +223,43 @@ describe('useExport, a text measured at the size the export draws it', () => {
     expect(ctx.font).toBe(`bold normal ${fontSize * 2}px "Times New Roman"`);
     const drawnTop = box.y + base - (ink.above * fontSize * 2 + 3) / 2;
     expect(rect.y, 'the ring as drawn at the export size').toBeLessThanOrEqual(drawnTop);
+  }, 10000);
+
+  it('keeps the accents whole when the letters measure taller at the export size', async () => {
+    // Measured at 37 px, the ring of Å stands 2 px under the photo's top;
+    // drawn at 74 px it is 8 export pixels taller above: 4 canvas pixels,
+    // 2 px past the photo's top, which only the export's measure sees.
+    const ink = { above: 0.9, below: 0.21 };
+    const fontSize = 37;
+    const base = baseline('Times New Roman', fontSize);
+    const box = { x: 400, y: photo.y + 2 - base + ink.above * fontSize, width: 250, height: fontSize };
+    stubCanvas(ink, 8, (size) => box.width * (size / fontSize));
+    const rect = await exportOn([
+      image(photo),
+      withFont(text(box, 'Ångström ÿ', 'Times New Roman', fontSize, ink), 'Times New Roman', fontSize),
+    ]);
+    const drawnTop = box.y + base - (ink.above * fontSize * 2 + 8) / 2;
+    expect(drawnTop).toBeLessThan(photo.y);
+    expect(rect.y, 'the ring as drawn at the export size').toBeLessThanOrEqual(drawnTop);
+    expect(right(rect), 'no strip right of the photo').toBe(right(photo));
+  }, 10000);
+
+  it('keeps the last letter whole when the letters measure wider at the size on screen', async () => {
+    // The export draws the letters with the spacing of the size on screen,
+    // rounded to whole pixels by the browser: the measure at the export's
+    // size, brought back, ends at the box's right, 3 px inside the photo,
+    // while the letters as measured on screen lean 4.7 px past it.
+    const ink = { above: 0.9, below: 0.22, past: 0.1 };
+    const fontSize = 47;
+    const box = { x: 437, y: 480, width: 300, height: fontSize };
+    stubCanvas(ink, 0, (size) => box.width * (size / fontSize));
+    const rect = await exportOn([
+      image(photo),
+      withFont(text(box, 'fÉgjpqyf', 'Times New Roman', fontSize, ink), 'Times New Roman', fontSize),
+    ]);
+    expect(right(rect), 'the last f as measured on screen').toBeGreaterThanOrEqual(right(box) + 0.1 * fontSize);
+    expect(rect.y).toBe(photo.y);
+    expect(bottom(rect)).toBe(bottom(photo));
   }, 10000);
 
   it('still cuts the export to the photo for HELLO in Arial 64, 4 px inside its bottom', async () => {

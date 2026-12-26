@@ -30,11 +30,14 @@ const drawScale = (node: Konva.Shape, pixelRatio: number): number => {
   return isFinite(k) && k > 0 ? k : 1;
 };
 
-// A function giving a line's ink in the text's own units, measured with its
-// font at the size the export draws it (scale k): glyphs grow by more than
-// the scale at some sizes (hinting), so ink measured at the size shown on
-// screen can be shorter than the one drawn in the export. Falls back to
-// Konva's measure at the text's size where no canvas can be had.
+// A function giving a line's ink in the text's own units, on each side the
+// larger of two measures: with its font at the size the export draws it
+// (scale k), brought back to the text's size, and Konva's at the text's
+// size. Glyphs grow by more than the scale at some sizes (hinting), so ink
+// measured on screen can be shorter than the one drawn in the export; but
+// the export draws the letters with the spacing of the size on screen, which
+// the browser may round to whole pixels, so sideways the screen's measure can
+// be the wider. Konva's measure alone where no canvas can be had.
 const inkMeasure = (text: Konva.Text, k: number): ((line: string) => InkMetrics) => {
   const fallback = (line: string) => text.measureSize(line) as InkMetrics;
   if (k === 1 || typeof text._getContextFont !== 'function' || typeof document === 'undefined') return fallback;
@@ -51,6 +54,7 @@ const inkMeasure = (text: Konva.Text, k: number): ((line: string) => InkMetrics)
   const context = ctx;
   context.font = font.replace(sized, `${size * k}px`);
   return (line: string) => {
+    const screen = fallback(line);
     const ink = context.measureText(line);
     const values = [
       ink.actualBoundingBoxAscent,
@@ -58,19 +62,22 @@ const inkMeasure = (text: Konva.Text, k: number): ((line: string) => InkMetrics)
       ink.actualBoundingBoxLeft,
       ink.actualBoundingBoxRight,
     ];
-    if (!values.every((v) => typeof v === 'number' && isFinite(v))) return fallback(line);
+    if (!values.every((v) => typeof v === 'number' && isFinite(v))) return screen;
+    const larger = (drawn: number, shown: number) =>
+      typeof shown === 'number' && isFinite(shown) ? Math.max(drawn / k, shown) : drawn / k;
     return {
-      actualBoundingBoxAscent: ink.actualBoundingBoxAscent / k,
-      actualBoundingBoxDescent: ink.actualBoundingBoxDescent / k,
-      actualBoundingBoxLeft: ink.actualBoundingBoxLeft / k,
-      actualBoundingBoxRight: ink.actualBoundingBoxRight / k,
+      actualBoundingBoxAscent: larger(ink.actualBoundingBoxAscent, screen.actualBoundingBoxAscent),
+      actualBoundingBoxDescent: larger(ink.actualBoundingBoxDescent, screen.actualBoundingBoxDescent),
+      actualBoundingBoxLeft: larger(ink.actualBoundingBoxLeft, screen.actualBoundingBoxLeft),
+      actualBoundingBoxRight: larger(ink.actualBoundingBoxRight, screen.actualBoundingBoxRight),
     };
   };
 };
 
 // The part of the canvas a text's letters are drawn on in the export, as
 // measured from its font at the size the export draws it (pixelRatio times
-// its scale on the canvas): accents, tails and italic overhangs, which
+// its scale on the canvas) and at its size on screen, the larger of the two
+// on each side: accents, tails and italic overhangs, which
 // Konva's box leaves out, joined with its box, in the canvas's pixels. Null
 // where the browser gives no glyph metrics (or Konva draws in its legacy
 // mode): the caller then keeps a share of the font size instead.
@@ -232,7 +239,8 @@ export const useExport = ({
           // Konva's box of a text is one font size high per line: accents
           // and tails (É, p, y) and italic overhangs are drawn outside it.
           // Where the font's metrics are known, its letters' ink is measured
-          // at the size the export draws them; else the box stands for it.
+          // at the size the export draws them and at the size on screen, the
+          // larger of the two kept on each side; else the box stands for it.
           const text = node as Konva.Text;
           const ink = measureTextInk(node, r, exportOptions.pixelRatio) ?? r;
           // On each side where the letters (or the box) go past the photos,
