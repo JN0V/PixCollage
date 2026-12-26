@@ -1,6 +1,7 @@
 <!-- workline
 sources: [src/components/PixCollage.tsx, src/hooks/useSafeArea.ts, src/utils/zigzagPattern.ts]
 checked: 7a06b10
+judged-in-parts: c8e33f8
 -->
 # TODO - Future Optimizations
 
