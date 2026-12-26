@@ -180,3 +180,118 @@ describe('useExport', () => {
     expect(rect).toMatchObject({ x: 0, y: 0, width: 1080, height: 1080 });
   }, 10000);
 });
+
+// A text node as Konva gives it: its client box one font size high
+// (lineHeight 1, no padding, no scale), with the getters a Konva Text
+// answers, so the export may read its font size or its words.
+function fakeText(words: string, fontSize: number, box: Box) {
+  return {
+    ...fakeNode('Text', box),
+    text: () => words,
+    fontSize: () => fontSize,
+    fontFamily: () => 'Arial',
+    lineHeight: () => 1,
+    padding: () => 0,
+    width: () => box.width,
+    height: () => box.height,
+    getAbsoluteScale: () => ({ x: 1, y: 1 }),
+  };
+}
+
+// The rectangle given to toDataURL, read as Konva reads it: a side not
+// given is the canvas's own.
+function asCanvasRect(rect: Partial<Box>): Box {
+  return {
+    x: rect.x ?? 0,
+    y: rect.y ?? 0,
+    width: rect.width ?? 1080,
+    height: rect.height ?? 1080,
+  };
+}
+
+function expectInsideCanvas(rect: Box) {
+  expect(rect.x, 'left edge within the canvas').toBeGreaterThanOrEqual(0);
+  expect(rect.y, 'top edge within the canvas').toBeGreaterThanOrEqual(0);
+  expect(rect.x + rect.width, 'right edge within the canvas').toBeLessThanOrEqual(1080);
+  expect(rect.y + rect.height, 'bottom edge within the canvas').toBeLessThanOrEqual(1080);
+}
+
+describe('useExport, the letters drawn outside a text box', () => {
+  // Tails at the bottom
+  // Given a photo and a text "Happy birthday" below it, When I export in
+  // free mode, Then no part of a letter is cut.
+  // Clauses: a photo (an Image node, 300,200 400×300); a text "Happy
+  // birthday" below it (a Text node, a large title, font size 200, its
+  // Konva box 150,600 800×200: one font size high, the bottom of the
+  // content at 800, 280 px from the canvas's bottom edge); free mode
+  // (gridMode 'free'); no letter cut: the tails of p and y hang below
+  // the box by a share of the font size, so the rectangle's bottom goes
+  // past the text box's bottom by at least a tenth of the font size
+  // (20 px here); the text and the photo held whole; the rectangle
+  // never past the canvas.
+  // Cheapest wrong change: keep the box as Konva gives it, add one
+  // pixel, or add a fixed margin (10 px) whatever the font size; the
+  // bottom margin assertion fails on each.
+  it('goes past the bottom of a text below the photo so its tails are kept', async () => {
+    const photo = { x: 300, y: 200, width: 400, height: 300 };
+    const title = { x: 150, y: 600, width: 800, height: 200 };
+
+    const rect = asCanvasRect(
+      await exportOn([fakeNode('Image', photo), fakeText('Happy birthday', 200, title)], 'free'),
+    );
+
+    expect(rect.y + rect.height, 'bottom edge past the text box').toBeGreaterThanOrEqual(
+      title.y + title.height + 20,
+    );
+    expectHolds(rect, title, 'the text');
+    expectHolds(rect, photo, 'the photo');
+    expectInsideCanvas(rect);
+  }, 10000);
+
+  // Accents at the top
+  // Given a photo and a text "ÉTÉ À LA MER" above it, When I export,
+  // Then no part of an accent is cut.
+  // Clauses: a photo (an Image node, 300,500 400×300); a text "ÉTÉ À LA
+  // MER" above it (a Text node, a large title, font size 200, its Konva
+  // box 150,250 800×200, the top of the content, 250 px from the
+  // canvas's top edge); free mode; no accent cut: the accents stand
+  // above the box by a share of the font size, so the rectangle's top
+  // goes above the text box's top by at least a tenth of the font size
+  // (20 px here); the text and the photo held whole; the rectangle
+  // never past the canvas.
+  // Cheapest wrong change: grow the box only downward (for the tails),
+  // or by a fixed margin (10 px) whatever the font size; the top margin
+  // assertion fails on each.
+  it('goes past the top of a text above the photo so its accents are kept', async () => {
+    const photo = { x: 300, y: 500, width: 400, height: 300 };
+    const title = { x: 150, y: 250, width: 800, height: 200 };
+
+    const rect = asCanvasRect(
+      await exportOn([fakeNode('Image', photo), fakeText('ÉTÉ À LA MER', 200, title)], 'free'),
+    );
+
+    expect(rect.y, 'top edge above the text box').toBeLessThanOrEqual(title.y - 20);
+    expectHolds(rect, title, 'the text');
+    expectHolds(rect, photo, 'the photo');
+    expectInsideCanvas(rect);
+  }, 10000);
+
+  // No photo
+  // Given a canvas with only a text, When I export in free mode, Then
+  // the saved image is the whole canvas.
+  // Clauses: only a text (one Text node, "Bonjour", font size 60, box
+  // 400,500 300×60, in the middle; no Image node: no photo nor
+  // sticker); free mode; the whole canvas: the rectangle toDataURL
+  // receives, a side not given read as the canvas's own, is exactly
+  // 0,0 1080×1080. Giving no rectangle and giving the whole canvas's
+  // are both accepted.
+  // Cheapest wrong change: crop to the text, padded; the exact whole
+  // canvas fails.
+  it('saves the whole canvas when it holds a text and no photo', async () => {
+    const rect = asCanvasRect(
+      await exportOn([fakeText('Bonjour', 60, { x: 400, y: 500, width: 300, height: 60 })], 'free'),
+    );
+
+    expect(rect).toEqual({ x: 0, y: 0, width: 1080, height: 1080 });
+  }, 10000);
+});
