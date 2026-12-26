@@ -2,7 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   LATEST_RELEASE_API,
   checkForUpdate,
+  checkForUpdateShared,
   compareVersions,
+  onReturnToApp,
   parseVersion,
   snoozeUpdates,
   type UpdateCheckDeps,
@@ -117,5 +119,56 @@ describe('checkForUpdate', () => {
     expect(await checkForUpdate(d)).toBeNull();
     now = T0 + 7 * DAY + HOUR;
     expect(await checkForUpdate(d)).toBe('1.2.3');
+  });
+});
+
+describe('checking again when back in the app (#46)', () => {
+  it('shares the check in flight, then asks anew past the day', async () => {
+    let now = T0;
+    const storage = memoryStorage();
+    const d = deps({ now: () => now, storage });
+    const [a, b] = await Promise.all([checkForUpdateShared(d), checkForUpdateShared(d)]);
+    expect([a, b]).toEqual(['1.2.3', '1.2.3']);
+    expect(d.fetch).toHaveBeenCalledTimes(1);
+
+    now = T0 + 2 * HOUR;
+    await checkForUpdateShared(d);
+    expect(d.fetch).toHaveBeenCalledTimes(1);
+
+    now = T0 + 25 * HOUR;
+    d.fetch.mockImplementation(async () => release('v1.2.4'));
+    expect(await checkForUpdateShared(d)).toBe('1.2.4');
+    expect(d.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks again within the day when the last ask failed', async () => {
+    let now = T0;
+    const d = deps({ now: () => now });
+    d.fetch.mockImplementationOnce(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    expect(await checkForUpdateShared(d)).toBeNull();
+    now = T0 + 10 * 60 * 1000;
+    expect(await checkForUpdateShared(d)).toBe('1.2.3');
+    expect(d.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('calls back only when the page turns visible, until stopped', () => {
+    let state: DocumentVisibilityState = 'visible';
+    const doc = new EventTarget() as unknown as Document;
+    Object.defineProperty(doc, 'visibilityState', { get: () => state });
+    const callback = vi.fn();
+    const stop = onReturnToApp(callback, doc);
+
+    state = 'hidden';
+    doc.dispatchEvent(new Event('visibilitychange'));
+    expect(callback).not.toHaveBeenCalled();
+    state = 'visible';
+    doc.dispatchEvent(new Event('visibilitychange'));
+    expect(callback).toHaveBeenCalledTimes(1);
+
+    stop();
+    doc.dispatchEvent(new Event('visibilitychange'));
+    expect(callback).toHaveBeenCalledTimes(1);
   });
 });
