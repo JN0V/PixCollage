@@ -172,3 +172,85 @@ describe('useExport, a text kept as its letters are measured', () => {
     expect(right(rect)).toBeGreaterThanOrEqual(right(box));
   }, 10000);
 });
+
+// The export draws a text at pixelRatio 2: some fonts' glyphs are then taller
+// than twice their height measured at the size on screen (hinting). A canvas
+// context measures them at the export's size: it is stubbed here, its ink
+// `grow` export pixels taller above and below than the text's own measure.
+function stubCanvas(ink: Ink, grow: number) {
+  const ctx = {
+    font: '',
+    measureText(s: string) {
+      const size = Number(/(\d+(?:\.\d+)?)px/.exec(this.font)?.[1] ?? NaN);
+      return {
+        width: s.length * size,
+        actualBoundingBoxAscent: ink.above * size + grow,
+        actualBoundingBoxDescent: ink.below * size + grow,
+        actualBoundingBoxLeft: 0,
+        actualBoundingBoxRight: s.length * size,
+      };
+    },
+  };
+  const create = document.createElement.bind(document);
+  vi.spyOn(document, 'createElement').mockImplementation(((tag: string, options?: ElementCreationOptions) =>
+    tag === 'canvas'
+      ? ({ getContext: () => ctx } as unknown as HTMLCanvasElement)
+      : create(tag, options)) as typeof document.createElement);
+  return ctx;
+}
+
+// A text whose context font Konva would give, for the export's own measure.
+const withFont = (t: ReturnType<typeof text>, family: string, fontSize: number) => ({
+  ...t,
+  _getContextFont: () => `bold normal ${fontSize}px "${family}"`,
+});
+
+describe('useExport, a text measured at the size the export draws it', () => {
+  it('keeps the ring of Å whole when the letters drawn at the export size are taller than measured', async () => {
+    const ink = { above: 0.9, below: 0.21 };
+    const fontSize = 37;
+    // Measured at 37 px, the ring stands 2 px under the photo's top: with
+    // its anti-aliased edge, still inside. Drawn at 74 px it is 3 export
+    // pixels taller: 1.5 canvas pixels, 0.5 px under the photo's top.
+    const base = baseline('Times New Roman', fontSize);
+    const box = { x: 400, y: photo.y + 2 - base + ink.above * fontSize, width: 250, height: fontSize };
+    const ctx = stubCanvas(ink, 3);
+    const rect = await exportOn([
+      image(photo),
+      withFont(text(box, 'Ångström ÿ', 'Times New Roman', fontSize, ink), 'Times New Roman', fontSize),
+    ]);
+    expect(ctx.font).toBe(`bold normal ${fontSize * 2}px "Times New Roman"`);
+    const drawnTop = box.y + base - (ink.above * fontSize * 2 + 3) / 2;
+    expect(rect.y, 'the ring as drawn at the export size').toBeLessThanOrEqual(drawnTop);
+  }, 10000);
+
+  it('still cuts the export to the photo for HELLO in Arial 64, 4 px inside its bottom', async () => {
+    const ink = { above: 0.716, below: 0 };
+    stubCanvas(ink, 1);
+    const box = { x: 400, y: 632, width: 200, height: 64 };
+    const rect = await exportOn([image(photo), withFont(text(box, 'HELLO', 'Arial', 64, ink), 'Arial', 64)]);
+    expect({ x: rect.x, y: rect.y, width: rect.width, height: rect.height }).toEqual(photo);
+  }, 10000);
+});
+
+describe('useExport, a margin where a measured text goes past the photos', () => {
+  it('keeps a quarter of the font size under and beside "Happy birthday" in Arial 120 below a photo', async () => {
+    const ink = { above: 0.75, below: 0.21 };
+    const box = { x: 140, y: 720, width: 800, height: 120 };
+    const rect = await exportOn([image(photo), text(box, 'Happy birthday', 'Arial', 120, ink)]);
+    const letters = box.y + baseline('Arial', 120) + ink.below * 120;
+    expect(bottom(rect), 'margin under the tails').toBeGreaterThanOrEqual(bottom(box) + 0.25 * 120);
+    expect(bottom(rect) - letters, 'margin under the tails').toBeGreaterThanOrEqual(16);
+    expect(rect.x, 'margin left of the text').toBeLessThanOrEqual(box.x - 0.25 * 120);
+    expect(right(rect), 'margin right of the text').toBeGreaterThanOrEqual(right(box) + 0.25 * 120);
+    expect(rect.y, 'no strip above the photo').toBe(photo.y);
+  }, 10000);
+
+  it('keeps a quarter of the font size above a text whose accents go past the photo top', async () => {
+    const ink = { above: 0.93, below: 0 };
+    const box = { x: 400, y: 300, width: 200, height: 64 };
+    const rect = await exportOn([image(photo), text(box, 'ÉÀÔ', 'Arial', 64, ink)]);
+    expect(rect.y).toBeLessThanOrEqual(box.y - 0.25 * 64);
+    expect(bottom(rect)).toBe(bottom(photo));
+  }, 10000);
+});
