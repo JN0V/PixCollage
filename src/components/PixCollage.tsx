@@ -88,6 +88,7 @@ const PixCollage = () => {
     setIsCropping,
     tempCropData,
     setTempCropData,
+    setToast,
   });
   
   // Text and Emoji handlers

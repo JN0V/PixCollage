@@ -130,7 +130,8 @@
     "exportReady": "Export prêt: utilisez le partage pour enregistrer l'image",
     "exportSaved": "Enregistré: Documents/{{filename}}",
     "exportUnavailable": "Export prêt. Enregistrement/partage indisponible",
-    "exportDownloaded": "Export PNG téléchargé"
+    "exportDownloaded": "Export PNG téléchargé",
+    "cropFailed": "Le recadrage a échoué : la photo est inchangée"
   },
   "languages": {
     "en": "English",
