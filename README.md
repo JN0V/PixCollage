@@ -1,6 +1,7 @@
 <!-- workline
 sources: [package.json, src/components/PixCollage.tsx, src/i18n/config.ts, capacitor.config.ts]
 checked: 7a5bd7e
+judged-in-parts: c8e33f8
 -->
 # PixCollage
 
@@ -20,7 +21,7 @@ A modern, mobile-first photo collage application built with React, TypeScript, a
 
 ## Tech Stack
 
-- **React** 18 + **TypeScript** - Modern UI framework with type safety
+- **React** 19 + **TypeScript** - Modern UI framework with type safety
 - **Vite** - Lightning-fast build tool
 - **Konva** + **react-konva** - Canvas manipulation and rendering
 - **TailwindCSS** - Utility-first CSS framework
@@ -87,17 +88,18 @@ android/                   # Android native project
 
 ### Canvas Elements
 
-The application supports three types of elements:
+The application supports four types of elements:
 - **Images**: Full editing capabilities (crop, filters, transforms)
 - **Text**: Editable text with custom styling
 - **Emojis**: 500+ emojis as decorative elements
+- **Stickers**
 
 ### Filters
 
 Available filters for images:
-- Brightness (-100 to +100)
-- Contrast (-100 to +100)
-- Saturation (-100 to +100)
+- Brightness (default 100)
+- Contrast (default 100)
+- Saturation (default 100)
 - Blur (0-20px)
 - Grayscale (toggle)
 - Sepia (toggle)
