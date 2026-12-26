@@ -1,6 +1,7 @@
 <!-- workline
 sources: [package.json, capacitor.config.ts, android/variables.gradle, android/app/src/main/AndroidManifest.xml]
 checked: 5020caf
+judged: c8e33f8
 -->
 # F-Droid Compliance Guide
 
@@ -44,7 +45,7 @@ This project is intended to be published on F-Droid. Follow these requirements t
 - Keep `targetSdkVersion` up to date.
 
 ## 6) App ID and metadata
-- App ID: `com.pixcollage.app` (configure in `capacitor.config.ts`).
+- App ID: `com.jn0v.pixcollage` (configure in `capacitor.config.ts`).
 - Provide a clear `LICENSE` in the repository root (MIT/Apache-2.0 recommended). Ensure all assets are licensed for redistribution.
 - Provide a privacy policy if you ever add network features.
 

@@ -1,6 +1,7 @@
 <!-- workline
 sources: [capacitor.config.ts, package.json, vite.config.ts]
 checked: 5020caf
+judged: c8e33f8
 -->
 # Mobile Packaging with Capacitor
 
