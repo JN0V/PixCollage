@@ -8,6 +8,7 @@ All notable changes to PixCollage will be documented in this file.
 
 **Update check on Android**
 - The Android app says when a newer version is published on GitHub, with "Update" (opens the new APK) and "Later" (asks again in seven days); once a day at most, never on the website
+- It also asks when coming back to the app left open, not only at start (#46)
 - The APK carries its real version, handed over by the build (`appVersionName`, `appVersionCode`), instead of always "1.0"
 
 **Grid System for Collage Layouts** 🎨
