@@ -171,4 +171,34 @@ describe('checking again when back in the app (#46)', () => {
     doc.dispatchEvent(new Event('visibilitychange'));
     expect(callback).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps "Later" tapped while GitHub is being asked', async () => {
+    let now = T0;
+    const storage = memoryStorage();
+    let answer!: (r: Response) => void;
+    const d = deps({
+      now: () => now,
+      storage,
+      fetch: vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))),
+    });
+    const result = checkForUpdate(d);
+    await Promise.resolve();
+    now = T0 + 300;
+    snoozeUpdates(d);
+    now = T0 + 800;
+    answer(release('v1.2.3'));
+    expect(await result).toBeNull();
+  });
+
+  it('gives up on an ask GitHub never answers, and asks again on a later return', async () => {
+    let now = T0;
+    const d = deps({ now: () => now, timeoutMs: 20 });
+    d.fetch.mockImplementationOnce(() => new Promise<Response>(() => {}));
+    expect(await checkForUpdateShared(d)).toBeNull();
+    expect(d.fetch.mock.calls[0][1]?.signal?.aborted).toBe(true);
+
+    now = T0 + DAY + HOUR;
+    expect(await checkForUpdateShared(d)).toBe('1.2.3');
+    expect(d.fetch).toHaveBeenCalledTimes(2);
+  });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LATEST_APK_URL, checkForUpdateShared, onReturnToApp, snoozeUpdates } from '../utils/updateCheck';
 
@@ -14,14 +14,18 @@ interface UpdateBannerProps {
 export const UpdateBanner = ({ isLandscape }: UpdateBannerProps) => {
   const { t } = useTranslation();
   const [version, setVersion] = useState<string | null>(null);
+  // Counts the taps on "Later": a check that was running when it was
+  // tapped shows nothing when its answer lands.
+  const laterTaps = useRef(0);
 
   useEffect(() => {
     let active = true;
     const check = () => {
+      const tapsAtStart = laterTaps.current;
       checkForUpdateShared().then(
         (found) => {
           // a failed or bounded check keeps what shows; Later hides it itself
-          if (active && found) setVersion(found);
+          if (active && found && laterTaps.current === tapsAtStart) setVersion(found);
         },
         () => {},
       );
@@ -38,6 +42,7 @@ export const UpdateBanner = ({ isLandscape }: UpdateBannerProps) => {
   if (!version) return null;
 
   const later = () => {
+    laterTaps.current += 1;
     snoozeUpdates({ now: () => Date.now(), storage: window.localStorage });
     setVersion(null);
   };
