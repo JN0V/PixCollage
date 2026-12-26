@@ -3,6 +3,10 @@ import { Capacitor } from '@capacitor/core';
 import Konva from 'konva';
 import type { GridMode } from './useGrid';
 
+// Share of a text's font size drawn outside Konva's box of it, on each side:
+// accents above, tails below (about 0.1 to 0.2 of the font size by font).
+const TEXT_OVERHANG = 0.25;
+
 interface UseExportProps {
   stageRef: React.RefObject<Konva.Stage | null>;
   canvasSize: { width: number; height: number };
@@ -66,19 +70,32 @@ export const useExport = ({
       
       // In grid mode, always export full canvas. In free mode, crop to content:
       // photos and stickers are Image nodes, texts and emojis are Text nodes.
+      // With no photo nor sticker (no Image node), the whole canvas is saved.
       if (gridMode === 'free') {
-        const contentNodes = stage.find('Image, Text') as Konva.Shape[];
+        const contentNodes = (stage.find('Image, Text') as Konva.Shape[])
+          .filter((node) => node.visible());
+        const hasImage = contentNodes.some((node) => node.getClassName() === 'Image');
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
 
-        contentNodes.forEach((node) => {
-          if (!node.visible()) return;
+        if (hasImage) contentNodes.forEach((node) => {
           const r = node.getClientRect({ skipStroke: true, skipShadow: true });
-          minX = Math.min(minX, r.x);
-          minY = Math.min(minY, r.y);
-          maxX = Math.max(maxX, r.x + r.width);
-          maxY = Math.max(maxY, r.y + r.height);
+          // Konva's box of a text is one font size high per line: accents
+          // and tails (É, p, y) and italic overhangs are drawn outside it.
+          // Grow it by a share of the font size, as drawn on the canvas.
+          let m = 0;
+          if (node.getClassName() === 'Text') {
+            const text = node as Konva.Text;
+            const s = typeof text.getAbsoluteScale === 'function' ? text.getAbsoluteScale() : { x: 1, y: 1 };
+            const scale = Math.max(Math.abs(s.x), Math.abs(s.y));
+            const fontSize = typeof text.fontSize === 'function' ? text.fontSize() * scale : r.height;
+            m = TEXT_OVERHANG * fontSize;
+          }
+          minX = Math.min(minX, r.x - m);
+          minY = Math.min(minY, r.y - m);
+          maxX = Math.max(maxX, r.x + r.width + m);
+          maxY = Math.max(maxY, r.y + r.height + m);
         });
-        
+
         if (isFinite(minX) && isFinite(minY) && isFinite(maxX) && isFinite(maxY)) {
           const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max));
           const x = clamp(minX, 0, stage.width());

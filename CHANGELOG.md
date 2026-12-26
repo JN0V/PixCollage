@@ -28,6 +28,7 @@ All notable changes to PixCollage will be documented in this file.
 - Filter panel labels, its reset button and close hover text, and the canvas size dialog title are now translated (no more French or raw keys such as `mobile.reset` and `canvas.size` in English)
 - Short messages show again for 2.2 seconds, above the export window: images added, where an Android export was saved or that saving and sharing were unavailable, and the web export download (lost since 1.2.0)
 - A free mode export now keeps the texts, emojis and stickers placed beside the photos, instead of cutting the image to the photos' box
+- A free mode export no longer cuts the accents and tails of a text at the edge of the content, and saves the whole canvas again when it holds no photo nor sticker
 
 ## [1.2.0] - 2025-11-09
 
