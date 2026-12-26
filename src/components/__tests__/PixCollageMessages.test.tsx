@@ -29,7 +29,7 @@ vi.mock('@capacitor/share', () => ({
 
 vi.mock('@capacitor/filesystem', () => ({
   Filesystem: { writeFile: (...args: unknown[]) => native.writeFile(...args) },
-  Directory: { Documents: 'DOCUMENTS' },
+  Directory: { Documents: 'DOCUMENTS', Cache: 'CACHE' },
 }));
 
 // The nodes the stage stand-in holds, each with its Konva class and its
@@ -207,13 +207,17 @@ describe('PixCollage messages', () => {
   it('shows where the collage was saved on Android when the share sheet is closed', async () => {
     native.platform = true;
     native.share.mockRejectedValue(new Error('Share canceled'));
-    native.writeFile.mockResolvedValue({ uri: 'file:///Documents/collage.png' });
+    native.writeFile.mockResolvedValue({ uri: 'file:///cache/collage.png' });
     setWindowSize(390, 844);
 
     await exportOneImage();
 
-    await waitFor(() => expect(native.writeFile).toHaveBeenCalled(), { timeout: 3000 });
-    const name = native.writeFile.mock.calls[0][0].path as string;
+    // The PNG is first written in the cache, for the share sheet; when the
+    // sheet is closed, it is written in Documents.
+    const documentWrites = () =>
+      native.writeFile.mock.calls.filter((call) => call[0].directory === 'DOCUMENTS');
+    await waitFor(() => expect(documentWrites()).toHaveLength(1), { timeout: 3000 });
+    const name = documentWrites()[0][0].path as string;
     await expectShownForAMoment(`Saved: Documents/${name}`);
   }, 15000);
 
