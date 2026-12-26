@@ -64,12 +64,13 @@ export const useExport = ({
 
       setExportProgress(35);
       
-      // In grid mode, always export full canvas. In free mode, crop to content.
+      // In grid mode, always export full canvas. In free mode, crop to content:
+      // photos and stickers are Image nodes, texts and emojis are Text nodes.
       if (gridMode === 'free') {
-        const imageNodes = stage.find('Image') as Konva.Image[];
+        const contentNodes = stage.find('Image, Text') as Konva.Shape[];
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-        
-        imageNodes.forEach((node) => {
+
+        contentNodes.forEach((node) => {
           if (!node.visible()) return;
           const r = node.getClientRect({ skipStroke: true, skipShadow: true });
           minX = Math.min(minX, r.x);

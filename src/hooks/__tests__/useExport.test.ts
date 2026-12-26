@@ -1,0 +1,182 @@
+import { renderHook, act, waitFor } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import type Konva from 'konva';
+import { useExport } from '../useExport';
+
+// The export is run through its hook, on a stand-in for the Konva stage
+// (jsdom draws no canvas). The stage holds the nodes a scenario's Given
+// places, each with its class (Image for photos and stickers, Text for
+// texts and emojis) and its box on the canvas. Its find answers as
+// Konva's does: a selector of class names, comma-separated, or a
+// function each node is passed to. toDataURL is spied: the rectangle it
+// receives is the part of the canvas the saved image holds.
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { isNativePlatform: () => false },
+}));
+
+interface Box { x: number; y: number; width: number; height: number }
+
+function fakeNode(className: 'Image' | 'Text', box: Box) {
+  return {
+    className,
+    getClassName: () => className,
+    getType: () => 'Shape',
+    visible: () => true,
+    isVisible: () => true,
+    name: () => '',
+    id: () => '',
+    getClientRect: () => ({ ...box }),
+  };
+}
+
+type FakeNode = ReturnType<typeof fakeNode>;
+
+function fakeStage(nodes: FakeNode[]) {
+  const toDataURL = vi.fn(() => 'data:image/png;base64,QUJD');
+  const find = (selector: string | ((node: FakeNode) => boolean)) => {
+    if (typeof selector === 'function') return nodes.filter((n) => selector(n));
+    const classes = selector.split(',').map((s) => s.trim());
+    return nodes.filter((n) => classes.includes(n.className));
+  };
+  const stage = {
+    toDataURL,
+    find,
+    width: () => 1080,
+    height: () => 1080,
+  };
+  return { stage, toDataURL };
+}
+
+// Runs one export on the stage, in the given mode, and returns the
+// rectangle the saved image was cut to.
+async function exportOn(nodes: FakeNode[], gridMode: 'free' | 'grid') {
+  const { stage, toDataURL } = fakeStage(nodes);
+  const stageRef = { current: stage as unknown as Konva.Stage };
+  const { result } = renderHook(() =>
+    useExport({
+      stageRef,
+      canvasSize: { width: 1080, height: 1080 },
+      gridMode,
+      selectedId: null,
+      setSelectedId: vi.fn(),
+      setToast: vi.fn(),
+      t: (key: string) => key,
+    }),
+  );
+  await act(async () => {
+    await result.current.handleExport();
+  });
+  await waitFor(() => expect(toDataURL).toHaveBeenCalledTimes(1), { timeout: 3000 });
+  return toDataURL.mock.calls[0][0] as unknown as Box;
+}
+
+function expectHolds(rect: Box, box: Box, what: string) {
+  expect(rect.x, `${what}: left edge`).toBeLessThanOrEqual(box.x);
+  expect(rect.y, `${what}: top edge`).toBeLessThanOrEqual(box.y);
+  expect(rect.x + rect.width, `${what}: right edge`).toBeGreaterThanOrEqual(box.x + box.width);
+  expect(rect.y + rect.height, `${what}: bottom edge`).toBeGreaterThanOrEqual(box.y + box.height);
+}
+
+beforeEach(() => {
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('useExport', () => {
+  // Text beside a photo
+  // Given a photo in the middle and a text above it, When I export in
+  // free mode, Then the saved image holds both.
+  // Clauses: a photo in the middle (an Image node, 340,400 400×300); a
+  // text above it (a Text node, 390,250 300×60, outside the photo's
+  // box); free mode (gridMode 'free'); the saved image holds the photo
+  // (its four edges inside the rectangle toDataURL receives) and the
+  // text (its four edges inside it too).
+  // Cheapest wrong change: keep asking for Image nodes alone; the text's
+  // top edge falls outside and the test fails. Padding or exporting the
+  // whole canvas is not refused: the Then asks only that both are held.
+  it('holds a text placed above the photo in a free mode export', async () => {
+    const photo = { x: 340, y: 400, width: 400, height: 300 };
+    const title = { x: 390, y: 250, width: 300, height: 60 };
+
+    const rect = await exportOn([fakeNode('Image', photo), fakeNode('Text', title)], 'free');
+
+    expectHolds(rect, title, 'the text');
+    expectHolds(rect, photo, 'the photo');
+  }, 10000);
+
+  // Emoji and sticker
+  // Given an emoji and a sticker placed outside the photos' box, When I
+  // export, Then both are in the image.
+  // Clauses: photos (two Image nodes, 300,300 to 700,600); an emoji (a
+  // Text node, at 100,120, left of and above the photos); a sticker (an
+  // Image node, as the sticker element draws it, at 800,750, right of
+  // and below the photos); both held (each one's four edges inside the
+  // rectangle toDataURL receives), the photos too.
+  // Cheapest wrong change: add Text nodes but drop stickers, or the
+  // reverse; either one's box falls outside and the test fails.
+  it('holds an emoji and a sticker placed outside the photos', async () => {
+    const photoA = { x: 300, y: 300, width: 200, height: 300 };
+    const photoB = { x: 500, y: 300, width: 200, height: 300 };
+    const emoji = { x: 100, y: 120, width: 64, height: 64 };
+    const sticker = { x: 800, y: 750, width: 150, height: 150 };
+
+    const rect = await exportOn(
+      [
+        fakeNode('Image', photoA),
+        fakeNode('Image', photoB),
+        fakeNode('Text', emoji),
+        fakeNode('Image', sticker),
+      ],
+      'free',
+    );
+
+    expectHolds(rect, emoji, 'the emoji');
+    expectHolds(rect, sticker, 'the sticker');
+    expectHolds(rect, photoA, 'the first photo');
+    expectHolds(rect, photoB, 'the second photo');
+  }, 10000);
+
+  // Photos only
+  // Given two photos and nothing else, When I export, Then the image is
+  // cut to the two photos, as today.
+  // Clauses: two photos (Image nodes, 200,300 300×200 and 550,350
+  // 250×400); nothing else (no Text node); free mode; cut to the two
+  // photos: the rectangle is exactly their union, x 200, y 300, width
+  // 600, height 450, no margin and not the whole canvas.
+  // Cheapest wrong change: export the whole canvas, or add a margin;
+  // each fails the exact rectangle.
+  it('cuts an export of two photos alone to the two photos', async () => {
+    const rect = await exportOn(
+      [
+        fakeNode('Image', { x: 200, y: 300, width: 300, height: 200 }),
+        fakeNode('Image', { x: 550, y: 350, width: 250, height: 400 }),
+      ],
+      'free',
+    );
+
+    expect(rect).toMatchObject({ x: 200, y: 300, width: 600, height: 450 });
+  }, 10000);
+
+  // Grid mode
+  // Given a grid collage, When I export, Then the image is the whole
+  // canvas, as today.
+  // Clauses: a grid collage (gridMode 'grid', a photo and a text on the
+  // stage, the text off the photo); the whole canvas: the rectangle is
+  // exactly x 0, y 0, 1080×1080, the canvas size, not cut to content.
+  // Cheapest wrong change: crop to content in grid mode as well; the
+  // exact rectangle fails.
+  it('exports the whole canvas in grid mode', async () => {
+    const rect = await exportOn(
+      [
+        fakeNode('Image', { x: 0, y: 0, width: 540, height: 540 }),
+        fakeNode('Text', { x: 600, y: 700, width: 200, height: 50 }),
+      ],
+      'grid',
+    );
+
+    expect(rect).toMatchObject({ x: 0, y: 0, width: 1080, height: 1080 });
+  }, 10000);
+});
