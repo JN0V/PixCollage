@@ -23,6 +23,22 @@ import { screen, fireEvent, waitFor } from '@testing-library/react';
 
 const platform = vi.hoisted(() => ({ native: true }));
 
+// main.tsx keeps its React root to itself: record each one, so that the
+// tests can unmount the app and leave none of its timers running.
+const roots = vi.hoisted(() => [] as Array<{ unmount: () => void }>);
+
+vi.mock('react-dom/client', async (importOriginal) => {
+  const original = await importOriginal<typeof import('react-dom/client')>();
+  return {
+    ...original,
+    createRoot: (...args: Parameters<typeof original.createRoot>) => {
+      const root = original.createRoot(...args);
+      roots.push(root);
+      return root;
+    },
+  };
+});
+
 vi.mock('@capacitor/core', () => ({
   Capacitor: {
     isNativePlatform: () => platform.native,
@@ -178,7 +194,10 @@ beforeEach(() => {
   }
 });
 
-afterEach(() => {
+afterEach(async () => {
+  for (const root of roots.splice(0)) root.unmount();
+  // React ends its work in tasks of its own: let them run.
+  await new Promise((resolve) => setTimeout(resolve, 50));
   for (const { target, spy } of listenerSpies) {
     for (const args of spy.mock.calls) {
       try {
