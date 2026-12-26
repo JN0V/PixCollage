@@ -52,6 +52,28 @@ vi.mock('react-konva', async () => {
   };
 });
 
+// The app's React roots, created by main.tsx, are recorded to be unmounted
+// at the end of each test: emptying the document leaves them mounted, and a
+// timer of theirs (the filters' debounce) would then fire once the test
+// environment is torn down ("window is not defined").
+const roots = vi.hoisted(() => [] as { unmount: () => void }[]);
+
+vi.mock('react-dom/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-dom/client')>();
+  return {
+    ...actual,
+    createRoot: (...args: Parameters<typeof actual.createRoot>) => {
+      const root = actual.createRoot(...args);
+      roots.push(root);
+      return root;
+    },
+  };
+});
+
+function unmountApps() {
+  while (roots.length) roots.pop()!.unmount();
+}
+
 const API = 'https://api.github.com/repos/JN0V/PixCollage/releases/latest';
 const LATEST_APK = 'https://github.com/JN0V/PixCollage/releases/latest/download/PixCollage.apk';
 const HOUR = 60 * 60 * 1000;
@@ -92,6 +114,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // build time (none: no VITE_APP_VERSION), in a language.
 async function openApp(options: { version?: string; android?: boolean; lang?: 'en' | 'fr' }) {
   const { version, android = true, lang = 'en' } = options;
+  unmountApps();
   document.body.innerHTML = '';
   const root = document.createElement('div');
   root.id = 'root';
@@ -199,6 +222,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  unmountApps();
   document.body.innerHTML = '';
   vi.useRealTimers();
   vi.unstubAllEnvs();
