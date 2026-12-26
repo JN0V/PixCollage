@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - src/**
+      - "!src/**/__tests__/**"
       - public/**
       - index.html
       - android/**
@@ -15,12 +16,15 @@ on:
       - package-lock.json
       - capacitor.config.ts
       - vite.config.ts
+      - tailwind.config.js
+      - postcss.config.js
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# One at a time, never cancelled: each run numbers itself after the last release.
+# One at a time: each run numbers itself after the last release. Of the runs
+# that wait, GitHub keeps the newest only, which holds the others' changes.
 concurrency:
   group: android-release
   cancel-in-progress: false
@@ -28,6 +32,7 @@ concurrency:
 jobs:
   # Runs the project's code and its packages: no secret here.
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -39,6 +44,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+          package-manager-cache: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -49,7 +55,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           last=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" -q .tag_name)
-          [[ "$last" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "::error::the last release, $last, is not vX.Y.Z"; exit 1; }
+          [[ "$last" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "::error::the last release, $last, is not vX.Y.Z"; exit 1; }
           major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=$((BASH_REMATCH[3] + 1))
           if [ "$patch" -gt 99 ]; then minor=$((minor + 1)) patch=0; fi
           [ "$minor" -le 99 ] || { echo "::error::minor $minor does not fit the version code"; exit 1; }
@@ -120,4 +126,5 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           gh release create "v$VERSION" PixCollage.apk --target "$GITHUB_SHA" \
-            --title "v$VERSION" --generate-notes --latest
+            --title "v$VERSION" --generate-notes --latest ||
+            { echo "::error::not released: if a workflow file changed on main since this commit, GitHub refuses it: run this workflow again by hand, on main"; exit 1; }
