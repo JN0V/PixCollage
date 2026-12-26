@@ -35,6 +35,7 @@ All notable changes to PixCollage will be documented in this file.
 - A free mode export now keeps the texts, emojis and stickers placed beside the photos, instead of cutting the image to the photos' box
 - A free mode export no longer cuts the accents and tails of a text at the edge of the content, and saves the whole canvas again when it holds no photo nor sticker
 - On a phone held upright, the effects panel can be used again: the toolbar steps aside while it is open and comes back, open or folded as it was, when it closes (#49)
+- "New" no longer empties the collage at once: the collage is emptied only when Free Mode or a layout is chosen, and the window's "Cancel" goes back to it as it was (#61)
 
 ## [1.2.0] - 2025-11-09
 

@@ -8,6 +8,8 @@ interface NewCompositionModalProps {
   onSelectFree: () => void;
   onSelectGrid: (gridId: string) => void;
   onClose: () => void;
+  /** Shows a Cancel button that closes the window and keeps the collage. */
+  canCancel?: boolean;
 }
 
 const NewCompositionModalInner: React.FC<NewCompositionModalProps> = ({
@@ -15,6 +17,7 @@ const NewCompositionModalInner: React.FC<NewCompositionModalProps> = ({
   onSelectFree,
   onSelectGrid,
   onClose,
+  canCancel = false,
 }) => {
   const { t } = useTranslation();
   const [step, setStep] = useState<'choice' | 'grid'>('choice');
@@ -178,6 +181,17 @@ const NewCompositionModalInner: React.FC<NewCompositionModalProps> = ({
                 </button>
               ))}
             </div>
+          </div>
+        )}
+        {canCancel && (
+          <div className="flex justify-end px-6 pb-6 sm:px-8 sm:pb-8">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-5 py-2 rounded-lg border border-gray-300 text-gray-700 font-medium hover:bg-gray-100 transition-colors"
+            >
+              {t('common.cancel')}
+            </button>
           </div>
         )}
       </div>

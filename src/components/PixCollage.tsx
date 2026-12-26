@@ -51,6 +51,8 @@ const PixCollage = () => {
   const [editingTextElement, setEditingTextElement] = useState<TextElement | null>(null);
   const [showGridSelector, setShowGridSelector] = useState(false);
   const [showNewComposition, setShowNewComposition] = useState(true); // Show at startup
+  // No Cancel at startup: there is no collage to go back to
+  const [canCancelNewComposition, setCanCancelNewComposition] = useState(false);
   const [showLineSettings, setShowLineSettings] = useState(false);
   
   // Orientation basée sur les dimensions de la fenêtre (plus de distinction desktop/mobile)
@@ -355,13 +357,22 @@ const PixCollage = () => {
 
   // Crop functions moved to elementActions hook
 
+  // Empty the collage: done only once a new start is chosen in the window
+  const resetCollage = () => {
+    elementActions.handleClear(); // Clear all elements
+    grid.clearGrid(); // Clear grid zones
+    setCanvasZoom(1); // Reset zoom
+  };
+
   // Handle new composition choices
-  const handleStartFreeMode = useCallback(() => {
+  const handleStartFreeMode = () => {
+    resetCollage();
     grid.setGridMode('free');
     setShowNewComposition(false);
-  }, [grid]);
+  };
 
   const handleStartGridMode = (gridId: string) => {
+    resetCollage();
     grid.setGridMode('grid');
     grid.selectGrid(gridId);
     
@@ -378,13 +389,10 @@ const PixCollage = () => {
     setShowNewComposition(false);
   };
   
-  // New composition - reset everything
+  // New composition - only opens the window; Cancel there keeps the collage
   const handleNewComposition = () => {
-    elementActions.handleClear(); // Clear all elements
-    grid.clearGrid(); // Clear grid zones
-    grid.setGridMode('free'); // Reset to free mode
-    setCanvasZoom(1); // Reset zoom
-    setShowNewComposition(true); // Show composition modal
+    setCanCancelNewComposition(true);
+    setShowNewComposition(true);
   };
 
   // Handle adding image to a specific grid zone
@@ -882,6 +890,7 @@ const PixCollage = () => {
         onSelectFree={handleStartFreeMode}
         onSelectGrid={handleStartGridMode}
         onClose={() => setShowNewComposition(false)}
+        canCancel={canCancelNewComposition}
       />
 
       {/* Grid selector modal - for changing grid after starting */}
