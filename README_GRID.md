@@ -1,6 +1,7 @@
 <!-- workline
 sources: [src/types/grid.ts, src/hooks/useGrid.ts, src/components/controls/GridSelector.tsx, src/components/canvas/GridOverlay.tsx]
 checked: f456b63
+judged-in-parts: c8e33f8
 -->
 # Grid System - Guide d'Utilisation
 
@@ -8,7 +9,7 @@ checked: f456b63
 
 Le système de grilles permet de créer des collages structurés en plaçant automatiquement les images dans des zones prédéfinies.
 
-## 🎨 Grilles Disponibles (13 templates)
+## 🎨 Grilles Disponibles (19 templates)
 
 ### Bases
 - **Libre**: Mode sans grille (par défaut)
@@ -17,6 +18,9 @@ Le système de grilles permet de créer des collages structurés en plaçant aut
 - **3 Colonnes**: Division verticale en 3 zones égales
 - **3 Lignes**: Division horizontale en 3 zones égales
 - **Grille 2×2**: 4 zones carrées
+- **Grille 3×3**
+- **Grille 2×3**
+- **Grille 3×4**
 
 ### Layouts Héro
 - **Héro Gauche**: 1 grande zone gauche + 2 petites droite
@@ -25,15 +29,18 @@ Le système de grilles permet de créer des collages structurés en plaçant aut
 - **Héro Bas**: 2 petites haut + 1 grande zone bas
 
 ### Layouts Créatifs
-- **Asymétrique 1**: 4 zones de tailles variées
-- **Asymétrique 2**: 5 zones disposées artistiquement
-- **Mosaïque**: 8 zones complexes
+- **Diagonale Simple**
+- **Diagonale Inverse**
+- **Croix Diagonale**
+- **Zigzag 3**
+- **Miroir Brisé**
+- **Éclair**
 
 ## 🔧 Fonctionnalités
 
 ### Sélection de Grille
 1. Cliquez sur "Sélectionner une grille" dans la sidebar
-2. Choisissez un template parmi les 13 disponibles
+2. Choisissez un template parmi les 19 disponibles
 3. La grille est appliquée au canvas
 
 ### Affichage/Masquage
@@ -121,7 +128,6 @@ Pour ajouter un template, éditez `src/types/grid.ts`:
 
 ## 📊 Impact Code
 
-- **PixCollage.tsx**: 922 lignes (était 1540 avant refactoring)
 - **Total système grilles**: ~800 lignes
-- **Templates prédéfinis**: 13
+- **Templates prédéfinis**: 19
 - **Build size impact**: +8KB gzipped
