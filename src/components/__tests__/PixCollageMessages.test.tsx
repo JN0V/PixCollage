@@ -32,11 +32,31 @@ vi.mock('@capacitor/filesystem', () => ({
   Directory: { Documents: 'DOCUMENTS' },
 }));
 
+// The nodes the stage stand-in holds, each with its Konva class and its
+// box on the canvas (none unless a scenario places some), and the spy on
+// its toDataURL: the rectangle it receives is what the saved image holds.
+interface Box { x: number; y: number; width: number; height: number }
+interface StageNode { className: 'Image' | 'Text'; box: Box }
+const canvas = vi.hoisted(() => ({
+  nodes: [] as StageNode[],
+  toDataURL: vi.fn((_options?: unknown) => 'data:image/png;base64,QUJD'),
+}));
+
 vi.mock('react-konva', async () => {
   const React = await import('react');
   const stage = {
-    toDataURL: () => 'data:image/png;base64,QUJD',
-    find: () => [],
+    toDataURL: (options?: unknown) => canvas.toDataURL(options),
+    // As Konva's find: class names, comma-separated.
+    find: (selector: string) => {
+      const classes = selector.split(',').map((s) => s.trim());
+      return canvas.nodes
+        .filter((n) => classes.includes(n.className))
+        .map((n) => ({
+          getClassName: () => n.className,
+          visible: () => true,
+          getClientRect: () => ({ ...n.box }),
+        }));
+    },
     width: () => 1080,
     height: () => 1080,
   };
@@ -94,6 +114,8 @@ beforeEach(() => {
   native.platform = false;
   native.share.mockReset();
   native.writeFile.mockReset();
+  canvas.nodes = [];
+  canvas.toDataURL.mockClear();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (window as any).Image = FakeImage;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -232,6 +254,36 @@ describe('PixCollage messages', () => {
     await exportOneImage();
 
     await expectShownForAMoment('PNG export downloaded');
+  }, 15000);
+
+  // Text beside a photo (issue #18)
+  // Given a photo in the middle and a text above it, When I export in
+  // free mode, Then the saved image holds both.
+  // Clauses: a photo in the middle (an Image node, 360,405 360×270); a
+  // text above it (a Text node, 400,100 280×60, outside the photo's box);
+  // free mode (the app's default); the rectangle toDataURL receives holds
+  // the photo's four edges and the text's.
+  it('holds a text placed above the photo in a free mode export', async () => {
+    const photo = { x: 360, y: 405, width: 360, height: 270 };
+    const title = { x: 400, y: 100, width: 280, height: 60 };
+    canvas.nodes = [
+      { className: 'Image', box: photo },
+      { className: 'Text', box: title },
+    ];
+    setWindowSize(1280, 900);
+
+    await exportOneImage();
+
+    await waitFor(() => expect(canvas.toDataURL).toHaveBeenCalledTimes(1), { timeout: 3000 });
+    const rect = canvas.toDataURL.mock.calls[0][0] as Box;
+    for (const [what, box] of [['the text', title], ['the photo', photo]] as const) {
+      expect(rect.x, `${what}: left edge`).toBeLessThanOrEqual(box.x);
+      expect(rect.y, `${what}: top edge`).toBeLessThanOrEqual(box.y);
+      expect(rect.x + rect.width, `${what}: right edge`).toBeGreaterThanOrEqual(box.x + box.width);
+      expect(rect.y + rect.height, `${what}: bottom edge`).toBeGreaterThanOrEqual(box.y + box.height);
+    }
+    // Let the export finish before the next scenario.
+    await screen.findByText('PNG export downloaded', undefined, { timeout: 3000 });
   }, 15000);
 
   // Images added
