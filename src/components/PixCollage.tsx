@@ -19,6 +19,7 @@ import { NewCompositionModal } from './modals/NewCompositionModal';
 import { TextEditorModal } from './modals/TextEditorModal';
 import { ExportProgressModal } from './modals/ExportProgressModal';
 import { StickerPicker } from './modals/StickerPicker';
+import { UpdateBanner } from './UpdateBanner';
 import type { CanvasElement, ImageElement, TextElement, EmojiElement, StickerElement, TempCropData } from '../types/canvas';
 import { canvasPresets } from '../types/canvas';
 import { useGrid } from '../hooks/useGrid';
@@ -790,6 +791,9 @@ const PixCollage = () => {
         show={isExporting}
         progress={exportProgress}
       />
+
+      {/* New version of the Android app: a small banner at the top */}
+      <UpdateBanner isLandscape={isLandscape} />
 
       {/* Toast: a short message (images added, export result), above the export window */}
       {toast && (

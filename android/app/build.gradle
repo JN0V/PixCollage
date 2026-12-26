@@ -7,8 +7,9 @@ android {
         applicationId "com.jn0v.pixcollage"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Handed over by the release build: -PappVersionName=1.2.3 -PappVersionCode=10203
+        versionCode((project.findProperty('appVersionCode') ?: '1').toString().toInteger())
+        versionName((project.findProperty('appVersionName') ?: '1.0').toString())
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
