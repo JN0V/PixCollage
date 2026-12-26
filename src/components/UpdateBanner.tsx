@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LATEST_APK_URL, checkForUpdateOnce, snoozeUpdates } from '../utils/updateCheck';
+import { LATEST_APK_URL, checkForUpdateShared, onReturnToApp, snoozeUpdates } from '../utils/updateCheck';
 
 interface UpdateBannerProps {
   /** In landscape the toolbar takes the right side: the banner stays left of it. */
@@ -9,21 +9,29 @@ interface UpdateBannerProps {
 
 // A small banner at the top saying a new version of the Android app is
 // out, with "Update" (opens the new APK in the phone's browser) and
-// "Later" (closes it; no version offered again for seven days).
+// "Later" (closes it; no version offered again for seven days). It checks
+// at start and each time the app comes back to the screen.
 export const UpdateBanner = ({ isLandscape }: UpdateBannerProps) => {
   const { t } = useTranslation();
   const [version, setVersion] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    checkForUpdateOnce().then(
-      (found) => {
-        if (active) setVersion(found);
-      },
-      () => {},
-    );
+    const check = () => {
+      checkForUpdateShared().then(
+        (found) => {
+          // a failed or bounded check keeps what shows; Later hides it itself
+          if (active && found) setVersion(found);
+        },
+        () => {},
+      );
+    };
+    check();
+    // Back in the app while it stayed open: ask again (issue #46).
+    const stop = onReturnToApp(check);
     return () => {
       active = false;
+      stop();
     };
   }, []);
 

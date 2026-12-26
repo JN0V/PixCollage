@@ -1,7 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 
 // Update check for the Android app installed by hand (issue #39).
-// Once a day at most, it asks GitHub for the latest release; when that
+// At start and each time the app comes back to the screen, once a day
+// at most (a failed ask, as with no network, does not count), it asks GitHub for the latest release; when that
 // release is newer than the app and holds PixCollage.apk, it offers it.
 // "Later" puts every offer off for seven days. It never runs on the
 // website, nor in a build made without VITE_APP_VERSION.
@@ -111,7 +112,7 @@ export async function checkForUpdate(deps: UpdateCheckDeps): Promise<string | nu
       latest = storage.getItem(KEY_LATEST);
     } else {
       const answer = await fetchLatest(deps);
-      if (answer === undefined) return null; // offline or unreadable: try again next launch
+      if (answer === undefined) return null; // offline or unreadable: try again next time
       latest = answer;
       safeSet(storage, KEY_LAST_CHECK, String(now));
       safeSet(storage, KEY_LATEST, answer);
@@ -143,14 +144,35 @@ export function defaultDeps(): UpdateCheckDeps {
 
 let pending: Promise<string | null> | null = null;
 
-/** One check per app start, however many times the banner mounts. */
-export function checkForUpdateOnce(deps?: UpdateCheckDeps): Promise<string | null> {
+/**
+ * Runs the check, sharing the one in flight: a start and a return to
+ * the app at the same moment ask GitHub once. Each later call checks
+ * again, within the bounds of checkForUpdate (once a day, Later, the
+ * platform).
+ */
+export function checkForUpdateShared(deps?: UpdateCheckDeps): Promise<string | null> {
   if (!pending) {
+    let started: Promise<string | null>;
     try {
-      pending = checkForUpdate(deps ?? defaultDeps());
+      started = checkForUpdate(deps ?? defaultDeps());
     } catch {
-      pending = Promise.resolve(null);
+      started = Promise.resolve(null);
     }
+    pending = started.finally(() => {
+      pending = null;
+    });
   }
   return pending;
+}
+
+/**
+ * Calls back each time the page turns visible again: on Android, the
+ * app coming back to the screen (issue #46). Returns the unsubscribe.
+ */
+export function onReturnToApp(callback: () => void, doc: Document = document): () => void {
+  const listener = () => {
+    if (doc.visibilityState === 'visible') callback();
+  };
+  doc.addEventListener('visibilitychange', listener);
+  return () => doc.removeEventListener('visibilitychange', listener);
 }
