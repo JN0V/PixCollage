@@ -65,6 +65,20 @@ cd android && ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+#### Release version and update check
+
+A release build is given its version from outside: `VITE_APP_VERSION` to the web build, and the Gradle properties `appVersionName` and `appVersionCode` to the APK. Without them the APK says version `1.0` (code `1`).
+
+```bash
+VITE_APP_VERSION=1.2.3 npm run build
+npx cap sync android
+cd android && ./gradlew assembleRelease -PappVersionName=1.2.3 -PappVersionCode=10203
+```
+
+The Android app built with a `VITE_APP_VERSION` asks GitHub for the [latest release](https://github.com/JN0V/PixCollage/releases/latest) when it starts and each time it comes back to the screen, once a day at most (an ask that failed, as with no network or no answer within 30 seconds, is made again on the next return). When that release is newer and holds `PixCollage.apk`, a small banner offers it: **Update** opens the APK in the phone's browser, **Later** offers no version for seven days, even when tapped while an ask is running. Without network, or on the website, nothing shows. A build without `VITE_APP_VERSION` never checks.
+
+Keystores (`*.jks`, `*.keystore`) are never checked in.
+
 ## Project Structure
 
 ```

@@ -19,6 +19,7 @@ import { NewCompositionModal } from './modals/NewCompositionModal';
 import { TextEditorModal } from './modals/TextEditorModal';
 import { ExportProgressModal } from './modals/ExportProgressModal';
 import { StickerPicker } from './modals/StickerPicker';
+import { UpdateBanner } from './UpdateBanner';
 import type { CanvasElement, ImageElement, TextElement, EmojiElement, StickerElement, TempCropData } from '../types/canvas';
 import { canvasPresets } from '../types/canvas';
 import { useGrid } from '../hooks/useGrid';
@@ -135,6 +136,10 @@ const PixCollage = () => {
   useEffect(() => {
     if (!selectedId || isCropping) setShowFilters(false);
   }, [selectedId, isCropping]);
+
+  // The filters panel renders only with a selected image, out of cropping,
+  // and once its values are known (MobileFiltersPanel returns null without).
+  const filtersPanelShown = showFilters && selectedId !== null && !isCropping && tempFilters !== null;
 
   // Sync tempFilters when selected image changes (intentionally only tracking id)
   useEffect(() => {
@@ -656,44 +661,48 @@ const PixCollage = () => {
         </div>
       </div>
       
-      {/* Toolbar - Always visible (adapts to portrait/landscape) */}
-      <MobileToolbar
-        isCollapsed={mobileToolbarCollapsed}
-        onToggleCollapse={toggleToolbar}
-        isLandscape={isLandscape}
-        isCropping={isCropping}
-        selectedId={selectedId}
-        selectedElementType={selectedElement?.type || null}
-        selectedImageExists={!!selectedImage}
-        hasElements={elements.length > 0}
-        onAddImages={() => (open ? open() : fileInputRef.current?.click())}
-        onEditText={() => selectedElement?.type === 'text' && handleTextDoubleClick(selectedElement.id)}
-        onCrop={elementActions.startCrop}
-        onToggleFilters={toggleFilters}
-        onAddText={addTextWithEditor}
-        onAddEmoji={() => setShowEmojiPicker(true)}
-        onShowStickerPicker={() => setShowStickerPicker(true)}
-        onShowGridSelector={() => setShowGridSelector(true)}
-        gridMode={grid.gridMode}
-        onExport={handleExport}
-        onShowLineSettings={() => setShowLineSettings(true)}
-        onShowCanvasSizeMenu={() => setShowCanvasSizeMenu(true)}
-        canvasSize={canvasSize}
-        canvasZoom={canvasZoom}
-        onZoomIn={zoomIn}
-        onZoomOut={zoomOut}
-        onZoomReset={zoomReset}
-        onNewComposition={handleNewComposition}
-        onBringForward={elementActions.bringForward}
-        onSendBackward={elementActions.sendBackward}
-        onDelete={elementActions.handleDelete}
-        onApplyCrop={elementActions.applyCrop}
-        onCancelCrop={elementActions.cancelCrop}
-      />
+      {/* Toolbar (adapts to portrait/landscape). Upright, it gives its place to
+          the filters panel while that is shown: drawn over each other, the
+          panel's controls could not be touched. */}
+      {!(filtersPanelShown && !isLandscape) && (
+        <MobileToolbar
+          isCollapsed={mobileToolbarCollapsed}
+          onToggleCollapse={toggleToolbar}
+          isLandscape={isLandscape}
+          isCropping={isCropping}
+          selectedId={selectedId}
+          selectedElementType={selectedElement?.type || null}
+          selectedImageExists={!!selectedImage}
+          hasElements={elements.length > 0}
+          onAddImages={() => (open ? open() : fileInputRef.current?.click())}
+          onEditText={() => selectedElement?.type === 'text' && handleTextDoubleClick(selectedElement.id)}
+          onCrop={elementActions.startCrop}
+          onToggleFilters={toggleFilters}
+          onAddText={addTextWithEditor}
+          onAddEmoji={() => setShowEmojiPicker(true)}
+          onShowStickerPicker={() => setShowStickerPicker(true)}
+          onShowGridSelector={() => setShowGridSelector(true)}
+          gridMode={grid.gridMode}
+          onExport={handleExport}
+          onShowLineSettings={() => setShowLineSettings(true)}
+          onShowCanvasSizeMenu={() => setShowCanvasSizeMenu(true)}
+          canvasSize={canvasSize}
+          canvasZoom={canvasZoom}
+          onZoomIn={zoomIn}
+          onZoomOut={zoomOut}
+          onZoomReset={zoomReset}
+          onNewComposition={handleNewComposition}
+          onBringForward={elementActions.bringForward}
+          onSendBackward={elementActions.sendBackward}
+          onDelete={elementActions.handleDelete}
+          onApplyCrop={elementActions.applyCrop}
+          onCancelCrop={elementActions.cancelCrop}
+        />
+      )}
       
       {/* Filters panel */}
       <MobileFiltersPanel
-        show={showFilters && selectedId !== null && !isCropping}
+        show={filtersPanelShown}
         isLandscape={isLandscape}
         filters={tempFilters}
         onFilterChange={updateTempFilter}
@@ -791,6 +800,9 @@ const PixCollage = () => {
         show={isExporting}
         progress={exportProgress}
       />
+
+      {/* New version of the Android app: a small banner at the top */}
+      <UpdateBanner isLandscape={isLandscape} />
 
       {/* Toast: a short message (images added, export result), above the export window */}
       {toast && (

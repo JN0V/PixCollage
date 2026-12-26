@@ -282,16 +282,24 @@ export const useExport = ({
       setExportProgress(85);
 
       if (Capacitor.isNativePlatform()) {
+        const base64 = uri.split(',')[1] || '';
+        const name = `collage-${Date.now()}.png`;
         try {
           setExportProgress(90);
+          // Android's share plugin takes files and web links, not a data
+          // url: write the PNG in the cache, then share that file.
+          const { Filesystem, Directory } = await import('@capacitor/filesystem');
+          const { uri: fileUri } = await Filesystem.writeFile({
+            path: name,
+            data: base64,
+            directory: Directory.Cache,
+          });
           const { Share } = await import('@capacitor/share');
-          await Share.share({ title: 'Export PNG', url: uri });
+          await Share.share({ title: 'Export PNG', files: [fileUri] });
           setToast(t('toast.exportReady'));
         } catch {
           try {
-            const base64 = uri.split(',')[1] || '';
             const { Filesystem, Directory } = await import('@capacitor/filesystem');
-            const name = `collage-${Date.now()}.png`;
             await Filesystem.writeFile({
               path: name,
               data: base64,

@@ -143,5 +143,10 @@
     "confirm": "Confirmer",
     "save": "Enregistrer",
     "close": "Fermer"
+  },
+  "update": {
+    "available": "La version {{version}} est disponible",
+    "update": "Mettre à jour",
+    "later": "Plus tard"
   }
 }
