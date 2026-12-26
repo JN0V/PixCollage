@@ -47,11 +47,11 @@ Le système de grilles permet de créer des collages structurés en plaçant aut
 - Bouton "Afficher/Masquer la grille" pour toggler l'overlay
 - Overlay: bordures en pointillés indigo sur les zones
 
-### Snap Automatique
+### Snap Automatique (À venir)
 - Les images se placent automatiquement dans les zones
 - Calcul intelligent du scale pour remplir les zones (mode "cover")
 
-### Auto-Fill
+### Auto-Fill (À venir)
 - Remplissage automatique de toutes les zones avec les images disponibles
 
 ## 📁 Architecture
@@ -128,7 +128,6 @@ Pour ajouter un template, éditez `src/types/grid.ts`:
 
 ## 📊 Impact Code
 
-- **PixCollage.tsx**: 922 lignes (était 1540 avant refactoring)
 - **Total système grilles**: ~800 lignes
 - **Templates prédéfinis**: 19
 - **Build size impact**: +8KB gzipped

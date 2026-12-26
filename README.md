@@ -97,9 +97,9 @@ The application supports four types of elements:
 ### Filters
 
 Available filters for images:
-- Brightness (default 100)
-- Contrast (default 100)
-- Saturation (default 100)
+- Brightness (0 to 200, default 100)
+- Contrast (0 to 200, default 100)
+- Saturation (0 to 200, default 100)
 - Blur (0-20px)
 - Grayscale (toggle)
 - Sepia (toggle)
