@@ -6,6 +6,10 @@ All notable changes to PixCollage will be documented in this file.
 
 ### Added
 
+**Update check on Android**
+- The Android app says when a newer version is published on GitHub, with "Update" (opens the new APK) and "Later" (asks again in seven days); once a day at most, never on the website
+- The APK carries its real version, handed over by the build (`appVersionName`, `appVersionCode`), instead of always "1.0"
+
 **Grid System for Collage Layouts** 🎨
 - 13 predefined grid templates for structured photo collages
 - Grid types: Free mode, 2/3 columns/rows, 2×2 grid, hero layouts, asymmetric, mosaic
