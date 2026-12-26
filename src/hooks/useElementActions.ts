@@ -186,11 +186,18 @@ export const useElementActions = ({
       return;
     }
 
-    canvas.width = tempCropData.width;
-    canvas.height = tempCropData.height;
+    // Draw the area at the photo's own resolution, not at its size on the
+    // canvas: the cropped picture keeps every pixel of the original area.
+    const pixelWidth = Math.max(1, Math.round(sw));
+    const pixelHeight = Math.max(1, Math.round(sh));
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
+    // Scale that shows the new picture at the red box's size on the canvas
+    const newScaleX = tempCropData.width / pixelWidth;
+    const newScaleY = tempCropData.height / pixelHeight;
 
     try {
-      ctx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, tempCropData.width, tempCropData.height);
+      ctx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, pixelWidth, pixelHeight);
       console.log('[CROP] drawImage successful');
 
       canvas.toBlob((blob) => {
@@ -215,10 +222,10 @@ export const useElementActions = ({
                   // Keep the crop rect position as the new image position
                   x: tempCropData.x,
                   y: tempCropData.y,
-                  width: tempCropData.width,
-                  height: tempCropData.height,
-                  scaleX: 1,
-                  scaleY: 1,
+                  width: pixelWidth,
+                  height: pixelHeight,
+                  scaleX: newScaleX,
+                  scaleY: newScaleY,
                   rotation: originalRotation, // Restore original rotation
                 } as CanvasElement
               : el
