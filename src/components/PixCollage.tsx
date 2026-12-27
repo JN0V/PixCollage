@@ -362,6 +362,12 @@ const PixCollage = () => {
     elementActions.handleClear(); // Clear all elements
     grid.clearGrid(); // Clear grid zones
     setCanvasZoom(1); // Reset zoom
+    // The canvas area is kept between two collages: the new one starts
+    // at its top left, not at the old one's scroll
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+      scrollRef.current.scrollLeft = 0;
+    }
   };
 
   // Handle new composition choices

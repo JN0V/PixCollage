@@ -43,7 +43,9 @@ const NewCompositionModalInner: React.FC<NewCompositionModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+        {/* Only the choices scroll: Cancel, below them, stays in view */}
+        <div className="flex-1 min-h-0 overflow-y-auto" data-testid="new-composition-scroll">
         {step === 'choice' ? (
           <div className="p-6 sm:p-8">
             <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
@@ -183,8 +185,9 @@ const NewCompositionModalInner: React.FC<NewCompositionModalProps> = ({
             </div>
           </div>
         )}
+        </div>
         {canCancel && (
-          <div className="flex justify-end px-6 pb-6 sm:px-8 sm:pb-8">
+          <div className="shrink-0 flex justify-end px-6 py-3 sm:px-8 border-t border-gray-100">
             <button
               type="button"
               onClick={onClose}
