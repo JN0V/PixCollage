@@ -43,6 +43,8 @@ interface MobileToolbarProps {
   onDelete: () => void;
   onApplyCrop: () => void;
   onCancelCrop: () => void;
+  // The open toolbar's own box, for the work area to end at its top edge
+  panelRef?: React.Ref<HTMLDivElement>;
 }
 
 const MobileToolbarInner: React.FC<MobileToolbarProps> = ({
@@ -75,6 +77,7 @@ const MobileToolbarInner: React.FC<MobileToolbarProps> = ({
   onDelete,
   onApplyCrop,
   onCancelCrop,
+  panelRef,
 }) => {
   const { t } = useTranslation();
   const safeArea = useSafeArea();
@@ -101,6 +104,7 @@ const MobileToolbarInner: React.FC<MobileToolbarProps> = ({
 
   return (
     <div
+      ref={panelRef}
       className={`fixed z-50 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 shadow-2xl border border-gray-200 ${
         isLandscape
           ? 'right-0 top-0 bottom-0 w-48 flex flex-col'

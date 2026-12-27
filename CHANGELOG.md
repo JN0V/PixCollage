@@ -40,6 +40,7 @@ All notable changes to PixCollage will be documented in this file.
 - A turned photo keeps its angle after a crop once the red box was resized or moved, on "Apply", "Cancel" and a crop that fails, and the part kept is drawn where it was before "Crop" (#50)
 - "New" no longer empties the collage at once: the collage is emptied only when Free Mode or a layout is chosen, and the window's "Cancel" goes back to it as it was (#61)
 - Adding a text opens its editor at once on that new text; the words typed no longer go to the text added before it, and "Cancel" keeps the new text, selected (#66)
+- On a phone held upright, the collage opens whole above the open toolbar (about 30% for 1080×1080, 20% for 1080×1920) when the first element is put on an empty free canvas, a layout is chosen or the canvas size changes, shown from its top-left; the work area ends at the open toolbar's top edge, so at 100% the canvas's bottom can be scrolled into view. The fit never goes above 100%, and "Zoom+" and "Zoom-" still step by 10 points (#73)
 
 ## [1.2.0] - 2025-11-09
 

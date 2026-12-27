@@ -21,6 +21,9 @@ interface UseImageHandlersProps {
   setSelectedId: React.Dispatch<React.SetStateAction<string | null>>;
   setToast: (message: string) => void;
   scrollRef: React.RefObject<HTMLDivElement | null>;
+  // In free mode, the first element on an empty canvas fits the canvas to the
+  // work area and scrolls it back to its top-left: no centering scroll then
+  gridMode?: 'free' | 'grid';
 }
 
 export const useImageHandlers = ({
@@ -30,6 +33,7 @@ export const useImageHandlers = ({
   setSelectedId,
   setToast,
   scrollRef,
+  gridMode,
 }: UseImageHandlersProps) => {
   
   const onDrop = useCallback(async (acceptedFiles: File[], toastMessage: string) => {
@@ -71,7 +75,9 @@ export const useImageHandlers = ({
     setElements(prev => [...prev, ...created]);
     setSelectedId(created[created.length - 1]?.id ?? null);
     setToast(toastMessage);
-    
+
+    if (gridMode === 'free' && elements.length === 0) return;
+
     requestAnimationFrame(() => {
       const el = scrollRef.current;
       if (!el) return;
@@ -79,7 +85,7 @@ export const useImageHandlers = ({
       const targetTop = Math.max(0, (canvasSize.height - el.clientHeight) / 2);
       el.scrollTo({ left: targetLeft, top: targetTop, behavior: 'smooth' });
     });
-  }, [canvasSize, elements, setElements, setSelectedId, setToast, scrollRef]);
+  }, [canvasSize, elements, setElements, setSelectedId, setToast, scrollRef, gridMode]);
 
   return { onDrop };
 };
