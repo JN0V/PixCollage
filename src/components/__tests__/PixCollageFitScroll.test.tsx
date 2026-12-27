@@ -52,7 +52,9 @@ const px = (v: string) => {
   const m = /^(\d+(?:\.\d+)?)px$/.exec(v.trim());
   return m ? Number(m[1]) : Infinity;
 };
-const areaHeight = (el: HTMLElement) => Math.min(813, px(el.style.height));
+// The phone's sizes, changed by a test for a smaller screen
+const phone = { width: 412, height: 915, areaWidth: 360, toolbarTop: 571 };
+const areaHeight = (el: HTMLElement) => Math.min(phone.height - 102, px(el.style.height));
 const rect = (top: number, width: number, height: number) =>
   ({ top, left: 0, width, height, bottom: top + height, right: width, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
 
@@ -63,21 +65,22 @@ const saved = { image: window.Image, url: URL.createObjectURL, revoke: URL.revok
 const scrollTo = vi.fn();
 
 beforeEach(() => {
+  Object.assign(phone, { width: 412, height: 915, areaWidth: 360, toolbarTop: 571 });
   for (const k of keys) originals.set(k, Object.getOwnPropertyDescriptor(proto, k));
-  Object.defineProperty(proto, 'clientWidth', { configurable: true, get(this: HTMLElement) { return isArea(this) ? 360 : 0; } });
+  Object.defineProperty(proto, 'clientWidth', { configurable: true, get(this: HTMLElement) { return isArea(this) ? phone.areaWidth : 0; } });
   Object.defineProperty(proto, 'clientHeight', { configurable: true, get(this: HTMLElement) { return isArea(this) ? areaHeight(this) : 0; } });
   const base = Element.prototype.getBoundingClientRect;
   Object.defineProperty(proto, 'getBoundingClientRect', {
     configurable: true,
     writable: true,
     value(this: HTMLElement) {
-      if (isArea(this)) return rect(102, 360, areaHeight(this));
-      if (isToolbar(this)) return rect(571, 412, 344);
+      if (isArea(this)) return rect(102, phone.areaWidth, areaHeight(this));
+      if (isToolbar(this)) return rect(phone.toolbarTop, phone.width, phone.height - phone.toolbarTop);
       return base.call(this);
     },
   });
-  Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 412 });
-  Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: 915 });
+  Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => phone.width });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => phone.height });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (window as any).Image = FakeImage;
   URL.createObjectURL = vi.fn(() => 'blob:fake');
@@ -105,6 +108,11 @@ const label = () =>
   Array.from(document.querySelectorAll('div'))
     .find((d) => d.children.length === 0 && /^\d+ × \d+ px • \d+%$/.test((d.textContent ?? '').trim()))
     ?.textContent?.trim() ?? null;
+
+const addPhoto = (container: HTMLElement, name: string) => {
+  const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [new File(['png'], name, { type: 'image/png' })] } });
+};
 
 async function freeCollageWithPhoto() {
   await i18n.changeLanguage('en');
@@ -170,5 +178,67 @@ describe('PixCollage fit: scroll and folded toolbar', () => {
       if (screenHeight) Object.defineProperty(window.screen, 'height', screenHeight);
       else delete (window.screen as unknown as Record<string, unknown>).height;
     }
+  }, 15000);
+
+  it('keeps a fitted canvas in place when a second, then a third photo is added', async () => {
+    const area = await freeCollageWithPhoto();
+    const container = area.ownerDocument.body;
+    for (const name of ['b.png', 'c.png']) {
+      const before = document.querySelectorAll('[data-testid], div').length;
+      addPhoto(container, name);
+      await waitFor(() => expect(document.querySelectorAll('[data-testid], div').length).toBeGreaterThanOrEqual(before));
+      await sleep(300);
+      // The canvas (324 px drawn, 30%) fits the 360×469 area: no scroll
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(area.scrollTop).toBe(0);
+      expect(area.scrollLeft).toBe(0);
+      expect(label()).toBe('1080 × 1080 px • 30%');
+    }
+  }, 15000);
+
+  it('still brings the middle of a 100% canvas into view when a photo is added', async () => {
+    const area = await freeCollageWithPhoto();
+    for (let i = 0; i < 7; i++) fireEvent.click(screen.getByRole('button', { name: 'Zoom+' }));
+    await sleep(50);
+    expect(label()).toBe('1080 × 1080 px • 100%');
+    addPhoto(area.ownerDocument.body, 'b.png');
+    await waitFor(() => expect(scrollTo).toHaveBeenCalled(), { timeout: 2000 });
+    // About (1080 − 360) ÷ 2 and (1080 − 469) ÷ 2: the fit's 29.6% plus seven
+    // steps is 99.6%, drawn after its 20 px margin
+    const [options] = scrollTo.mock.calls.at(-1)!;
+    expect(options.left).toBeGreaterThanOrEqual(355);
+    expect(options.left).toBeLessThanOrEqual(385);
+    expect(options.top).toBeGreaterThanOrEqual(300);
+    expect(options.top).toBeLessThanOrEqual(330);
+  }, 15000);
+
+  it('opens at 20% from the top-left on a 360×640 screen, where the whole canvas would need 10%', async () => {
+    // 360×640: the work area 312 px wide from y=102, the toolbar from y=296
+    Object.assign(phone, { width: 360, height: 640, areaWidth: 312, toolbarTop: 296 });
+    await i18n.changeLanguage('en');
+    const { container } = render(<PixCollage />);
+    fireEvent.click(screen.getByRole('button', { name: /Free Mode/ }));
+    const area = container.querySelector('div.overflow-auto.shadow-inner') as HTMLElement;
+    area.scrollTop = 50;
+    area.scrollLeft = 30;
+    addPhoto(container, 'a.png');
+    await waitFor(() => expect(label()).toBe('1080 × 1080 px • 20%'), { timeout: 2000 });
+    await sleep(300);
+    expect(label()).toBe('1080 × 1080 px • 20%');
+    expect(area.style.height).toBe('194px');
+    expect(area.scrollTop).toBe(0);
+    expect(area.scrollLeft).toBe(0);
+  }, 15000);
+
+  it('opens a 1080×1920 layout at 20% on a 360×640 screen, where the whole canvas would need 6%', async () => {
+    Object.assign(phone, { width: 360, height: 640, areaWidth: 312, toolbarTop: 296 });
+    await i18n.changeLanguage('en');
+    const { container } = render(<PixCollage />);
+    fireEvent.click(screen.getByRole('button', { name: /Grid Mode/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^2 Lignes/ }));
+    await waitFor(() => expect(label()).toBe('1080 × 1920 px • 20%'), { timeout: 2000 });
+    const area = container.querySelector('div.overflow-auto.shadow-inner') as HTMLElement;
+    expect(area.scrollTop).toBe(0);
+    expect(area.scrollLeft).toBe(0);
   }, 15000);
 });

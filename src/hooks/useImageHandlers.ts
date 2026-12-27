@@ -24,6 +24,8 @@ interface UseImageHandlersProps {
   // In free mode, the first element on an empty canvas fits the canvas to the
   // work area and scrolls it back to its top-left: no centering scroll then
   gridMode?: 'free' | 'grid';
+  // The canvas is drawn scaled by this zoom: its middle on screen moves with it
+  canvasZoom?: number;
 }
 
 export const useImageHandlers = ({
@@ -34,6 +36,7 @@ export const useImageHandlers = ({
   setToast,
   scrollRef,
   gridMode,
+  canvasZoom = 1,
 }: UseImageHandlersProps) => {
   
   const onDrop = useCallback(async (acceptedFiles: File[], toastMessage: string) => {
@@ -81,11 +84,23 @@ export const useImageHandlers = ({
     requestAnimationFrame(() => {
       const el = scrollRef.current;
       if (!el) return;
-      const targetLeft = Math.max(0, (canvasSize.width - el.clientWidth) / 2);
-      const targetTop = Math.max(0, (canvasSize.height - el.clientHeight) / 2);
-      el.scrollTo({ left: targetLeft, top: targetTop, behavior: 'smooth' });
+      // The middle of the canvas as drawn: scaled by the zoom, after its
+      // margin (20 px under 100%). Where the drawn canvas fits the work area,
+      // no scroll: it stays where it is, the new photo in its middle in sight
+      const margin = canvasZoom < 1 ? 20 : 0;
+      const target = (size: number, room: number) => {
+        const drawn = size * canvasZoom;
+        return drawn <= room ? undefined : Math.max(0, Math.round(margin + (drawn - room) / 2));
+      };
+      const options: ScrollToOptions = { behavior: 'smooth' };
+      const left = target(canvasSize.width, el.clientWidth);
+      const top = target(canvasSize.height, el.clientHeight);
+      if (left === undefined && top === undefined) return;
+      if (left !== undefined) options.left = left;
+      if (top !== undefined) options.top = top;
+      el.scrollTo(options);
     });
-  }, [canvasSize, elements, setElements, setSelectedId, setToast, scrollRef, gridMode]);
+  }, [canvasSize, elements, setElements, setSelectedId, setToast, scrollRef, gridMode, canvasZoom]);
 
   return { onDrop };
 };

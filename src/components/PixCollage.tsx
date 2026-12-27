@@ -81,6 +81,7 @@ const PixCollage = () => {
     setToast,
     scrollRef,
     gridMode: grid.gridMode,
+    canvasZoom,
   });
   
   // Element actions (delete, z-order, crop)
@@ -293,7 +294,9 @@ const PixCollage = () => {
     
     const scaleX = containerWidth / canvasSize.width;
     const scaleY = containerHeight / canvasSize.height;
-    const scale = Math.min(scaleX, scaleY, 1); // Ne pas zoomer plus que 100%
+    // Never above 100%, never under 20% (the floor of "Zoom-"): under it the
+    // canvas is shown from its top-left and the rest reached by scrolling
+    const scale = Math.max(Math.min(scaleX, scaleY, 1), 0.2);
     
     setCanvasZoom(scale);
     // A fitted canvas is shown from its top-left
