@@ -297,3 +297,352 @@ describe('useExport, the letters drawn outside a text box', () => {
     expect(rect).toEqual({ x: 0, y: 0, width: 1080, height: 1080 });
   }, 10000);
 });
+
+// The marks of an empty grid cell: the tinted background (a Rect, or a
+// Line for a slanted cell, filled with the line colour at low opacity)
+// and the round "+" button (three Rects), drawn by the grid cell
+// container. The fix finds them on the stage by their Konva name,
+// EMPTY_CELL_MARK: stage.find('.empty-cell-mark') answers them here as
+// Konva does (a selector ".name", "#id", a class name, comma-separated,
+// or a function each node is passed to; hasName, name, getAttr too).
+// That the real container gives its marks this name is checked in
+// src/components/canvas/__tests__/GridZoneContainer.test.tsx.
+// Each node of this stand-in keeps its own visible state, read and set
+// the ways Konva gives (visible(), visible(false), hide(), show(),
+// setAttr('visible', …), isVisible()), and its listening state.
+const EMPTY_CELL_MARK = 'empty-cell-mark';
+
+type ShapeClass = 'Image' | 'Rect' | 'Line';
+
+interface GridShape {
+  className: ShapeClass;
+  attrs: Record<string, unknown>;
+  getClassName: () => string;
+  getType: () => string;
+  name: () => string;
+  hasName: (n: string) => boolean;
+  id: () => string;
+  getAttr: (key: string) => unknown;
+  setAttr: (key: string, value: unknown) => GridShape;
+  visible: (v?: boolean) => boolean | GridShape;
+  isVisible: () => boolean;
+  hide: () => GridShape;
+  show: () => GridShape;
+  listening: (v?: boolean) => boolean | GridShape;
+  isListening: () => boolean;
+  getClientRect: () => Box;
+  getLayer: () => unknown;
+  getStage: () => unknown;
+  getParent: () => unknown;
+  shown: () => boolean;
+  listens: () => boolean;
+}
+
+const fakeLayer = { batchDraw: () => {}, draw: () => {} };
+
+function gridShape(className: ShapeClass, box: Box, name = ''): GridShape {
+  let shown = true;
+  let listens = true;
+  const attrs: Record<string, unknown> = {};
+  Object.defineProperty(attrs, 'name', { get: () => name, enumerable: true });
+  Object.defineProperty(attrs, 'visible', { get: () => shown, enumerable: true });
+  Object.defineProperty(attrs, 'listening', { get: () => listens, enumerable: true });
+  const node: GridShape = {
+    className,
+    attrs,
+    getClassName: () => className,
+    getType: () => 'Shape',
+    name: () => name,
+    hasName: (n: string) => name.split(' ').includes(n),
+    id: () => '',
+    getAttr: (key: string) => attrs[key],
+    setAttr: (key: string, value: unknown) => {
+      if (key === 'visible') shown = value !== false;
+      if (key === 'listening') listens = value !== false;
+      return node;
+    },
+    visible: (v?: boolean) => {
+      if (v === undefined) return shown;
+      shown = v;
+      return node;
+    },
+    isVisible: () => shown,
+    hide: () => {
+      shown = false;
+      return node;
+    },
+    show: () => {
+      shown = true;
+      return node;
+    },
+    listening: (v?: boolean) => {
+      if (v === undefined) return listens;
+      listens = v;
+      return node;
+    },
+    isListening: () => listens,
+    getClientRect: () => ({ ...box }),
+    getLayer: () => fakeLayer,
+    getStage: () => null,
+    getParent: () => fakeLayer,
+    shown: () => shown,
+    listens: () => listens,
+  };
+  return node;
+}
+
+// A 2×2 grid on the 1080×1080 canvas. A filled cell holds a photo (an
+// Image node); an empty one the marks the cell container draws: its
+// tint (a Rect the cell's size) and its "+" (a round Rect of 60 and
+// two white bars), each named EMPTY_CELL_MARK. The lines between the
+// cells, as the grid overlay draws them under "Lines", are Line nodes
+// with no name: the middle lines and the canvas's edges.
+function twoByTwo(filled: [boolean, boolean, boolean, boolean]) {
+  const cells: Box[] = [
+    { x: 0, y: 0, width: 540, height: 540 },
+    { x: 540, y: 0, width: 540, height: 540 },
+    { x: 0, y: 540, width: 540, height: 540 },
+    { x: 540, y: 540, width: 540, height: 540 },
+  ];
+  const photos: GridShape[] = [];
+  const marks: GridShape[] = [];
+  const buttons: GridShape[] = [];
+  cells.forEach((cell, i) => {
+    if (filled[i]) {
+      photos.push(gridShape('Image', cell));
+      return;
+    }
+    const cx = cell.x + cell.width / 2;
+    const cy = cell.y + cell.height / 2;
+    const button = gridShape('Rect', { x: cx - 30, y: cy - 30, width: 60, height: 60 }, EMPTY_CELL_MARK);
+    buttons.push(button);
+    marks.push(
+      gridShape('Rect', cell, EMPTY_CELL_MARK),
+      button,
+      gridShape('Rect', { x: cx - 15, y: cy - 3, width: 30, height: 6 }, EMPTY_CELL_MARK),
+      gridShape('Rect', { x: cx - 3, y: cy - 15, width: 6, height: 30 }, EMPTY_CELL_MARK),
+    );
+  });
+  const lines: GridShape[] = [
+    gridShape('Line', { x: 539, y: 0, width: 2, height: 1080 }),
+    gridShape('Line', { x: 0, y: 539, width: 1080, height: 2 }),
+    gridShape('Line', { x: 0, y: -1, width: 1080, height: 2 }),
+    gridShape('Line', { x: 0, y: 1079, width: 1080, height: 2 }),
+    gridShape('Line', { x: -1, y: 0, width: 2, height: 1080 }),
+    gridShape('Line', { x: 1079, y: 0, width: 2, height: 1080 }),
+  ];
+  return { photos, marks, buttons, lines, all: [...photos, ...marks, ...lines] };
+}
+
+// Runs one grid mode export on a stage holding the nodes. toDataURL
+// records, at the moment it is called, which nodes are visible, then
+// returns an image or, when failing, throws as a canvas too large
+// would. Returns those records and the options toDataURL received.
+async function exportGrid(nodes: GridShape[], failing = false) {
+  const seenVisible = new Map<GridShape, boolean>();
+  const toDataURL = vi.fn((options: unknown) => {
+    void options;
+    nodes.forEach((n) => seenVisible.set(n, n.shown()));
+    if (failing) throw new Error('canvas too large');
+    return 'data:image/png;base64,QUJD';
+  });
+  const find = (selector: string | ((node: GridShape) => boolean)) => {
+    if (typeof selector === 'function') return nodes.filter((n) => selector(n));
+    const parts = selector.split(',').map((s) => s.trim()).filter(Boolean);
+    return nodes.filter((n) =>
+      parts.some((p) => {
+        if (p.startsWith('.')) return n.hasName(p.slice(1));
+        if (p.startsWith('#')) return n.id() === p.slice(1);
+        return n.className === p;
+      }),
+    );
+  };
+  const layer = Object.assign(fakeLayer, {
+    find,
+    findOne: (s: string | ((node: GridShape) => boolean)) => find(s)[0],
+    getChildren: () => nodes,
+  });
+  const stage = {
+    toDataURL,
+    find,
+    findOne: (s: string | ((node: GridShape) => boolean)) => find(s)[0],
+    getLayers: () => [layer],
+    getChildren: () => [layer],
+    batchDraw: () => {},
+    draw: () => {},
+    width: () => 1080,
+    height: () => 1080,
+  };
+  const stageRef = { current: stage as unknown as Konva.Stage };
+  const { result } = renderHook(() =>
+    useExport({
+      stageRef,
+      canvasSize: { width: 1080, height: 1080 },
+      gridMode: '2x2' as never,
+      selectedId: null,
+      setSelectedId: vi.fn(),
+      setToast: vi.fn(),
+      t: (key: string) => key,
+    }),
+  );
+  await act(async () => {
+    await result.current.handleExport();
+  });
+  await waitFor(() => expect(toDataURL).toHaveBeenCalledTimes(1), { timeout: 3000 });
+  return { seenVisible, options: toDataURL.mock.calls[0][0] as unknown, result };
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+describe('useExport, the marks of empty grid cells', () => {
+  // Empty cells are clean
+  // Given "Grille 2×2" with the two top cells filled and the two bottom
+  // cells empty, When I export, Then the bottom half of the saved image
+  // shows no "+" button and no tint: it is as an empty part of the
+  // canvas is saved today.
+  // Clauses: the 2×2 grid (four cells of 540 on the 1080 canvas, grid
+  // mode); top cells filled (two Image nodes, kept visible); bottom
+  // cells empty (their tint Rect and their three "+" Rects, named
+  // EMPTY_CELL_MARK, as the container test proves the real cell
+  // container names them); no "+" and no tint: every one of those
+  // eight nodes is hidden at the moment toDataURL is called; saved
+  // as an empty part of the canvas: the whole canvas is saved (0,0
+  // 1080×1080), nothing drawn in their place (the photos stay as
+  // they are).
+  // Cheapest wrong change: hide the button but not the bars, or the
+  // "+" but not the tint, or one cell only; a node seen visible fails.
+  // Hiding every shape: the photos' assertion fails.
+  it('hides the tint and the plus of every empty cell while the image is made', async () => {
+    const grid = twoByTwo([true, true, false, false]);
+
+    const { seenVisible, options, result } = await exportGrid(grid.all);
+
+    grid.marks.forEach((mark, i) => {
+      expect(seenVisible.get(mark), `empty cell mark ${i} hidden in the image`).toBe(false);
+    });
+    grid.photos.forEach((photo, i) => {
+      expect(seenVisible.get(photo), `photo ${i} in the image`).toBe(true);
+    });
+    expect(options).toMatchObject({ x: 0, y: 0, width: 1080, height: 1080 });
+    await waitFor(() => expect(result.current.isExporting).toBe(false), { timeout: 3000 });
+  }, 10000);
+
+  // Lines stay
+  // Given the same grid, When I export, Then the lines between the
+  // cells are in the saved image, drawn as chosen under "Lines", as
+  // today.
+  // Clauses: the same 2×2 grid, top filled, bottom empty; the lines
+  // between the cells (the overlay's Line nodes, no name): every one
+  // visible when toDataURL is called; the photos too.
+  // Cheapest wrong change: hide every Line or every unnamed shape
+  // along with the marks (a slanted cell's tint is a Line); a line
+  // seen hidden fails.
+  it('keeps the lines between the cells in the image of a grid with empty cells', async () => {
+    const grid = twoByTwo([true, true, false, false]);
+
+    const { seenVisible, result } = await exportGrid(grid.all);
+
+    grid.lines.forEach((line, i) => {
+      expect(seenVisible.get(line), `line ${i} in the image`).toBe(true);
+    });
+    grid.photos.forEach((photo, i) => {
+      expect(seenVisible.get(photo), `photo ${i} in the image`).toBe(true);
+    });
+    await waitFor(() => expect(result.current.isExporting).toBe(false), { timeout: 3000 });
+  }, 10000);
+
+  // The editor is back (export done)
+  // Given the same grid, When the export is over, Then the two empty
+  // cells show their "+" and their tint on screen again, and a tap on
+  // a "+" opens the photo picker.
+  // Clauses: the same grid; the marks were hidden for the image (each
+  // seen hidden when toDataURL ran, else nothing was given back); the
+  // export over (isExporting false); shown again: every one of the
+  // eight marks visible; a tap reaches the "+": Konva hits only a
+  // visible, listening shape, so each round button is visible and
+  // listening again (its click handler is the container's, untouched).
+  // Cheapest wrong change: hide the marks and never show them, or show
+  // the tint but not the "+"; a mark left hidden fails.
+  it('shows the marks of empty cells again once the export is over', async () => {
+    const grid = twoByTwo([true, true, false, false]);
+
+    const { seenVisible, result } = await exportGrid(grid.all);
+    await waitFor(() => expect(result.current.isExporting).toBe(false), { timeout: 3000 });
+
+    grid.marks.forEach((mark, i) => {
+      expect(seenVisible.get(mark), `empty cell mark ${i} hidden in the image`).toBe(false);
+      expect(mark.shown(), `empty cell mark ${i} shown again`).toBe(true);
+    });
+    grid.buttons.forEach((button, i) => {
+      expect(button.listens(), `"+" ${i} answers a tap`).toBe(true);
+    });
+  }, 10000);
+
+  // The editor is back (export failed)
+  // Given the same grid, When the export is over, its image failing
+  // (toDataURL throws), Then the two empty cells show their "+" and
+  // their tint on screen again, and a tap on a "+" opens the photo
+  // picker.
+  // Clauses: as above, the image failing: toDataURL throws; the
+  // marks hidden for it (seen hidden at the call); after, every one
+  // visible again and each "+" listening. Whether the failure is then
+  // told or left to the caller is not this scenario's: an error left
+  // unhandled is caught here, not counted.
+  // Cheapest wrong change: show the marks again only after a
+  // successful toDataURL (no finally); they stay hidden and it fails.
+  it('shows the marks of empty cells again when making the image fails', async () => {
+    const saved = process.listeners('unhandledRejection');
+    process.removeAllListeners('unhandledRejection');
+    const swallow = () => {};
+    process.on('unhandledRejection', swallow);
+    try {
+      const grid = twoByTwo([true, true, false, false]);
+
+      const { seenVisible } = await exportGrid(grid.all, true);
+
+      grid.marks.forEach((mark, i) => {
+        expect(seenVisible.get(mark), `empty cell mark ${i} hidden in the image`).toBe(false);
+      });
+      await waitFor(
+        () => {
+          grid.marks.forEach((mark, i) => {
+            expect(mark.shown(), `empty cell mark ${i} shown again`).toBe(true);
+          });
+        },
+        { timeout: 3000 },
+      );
+      grid.buttons.forEach((button, i) => {
+        expect(button.listens(), `"+" ${i} answers a tap`).toBe(true);
+      });
+      await sleep(700);
+    } finally {
+      await sleep(50);
+      process.off('unhandledRejection', swallow);
+      saved.forEach((listener) => process.on('unhandledRejection', listener));
+    }
+  }, 10000);
+
+  // Full grid unchanged
+  // Given a grid with every cell filled, When I export, Then the saved
+  // image is the one saved today.
+  // Clauses: every cell filled (four Image nodes, no mark); the lines
+  // between them; the image saved today: toDataURL receives exactly
+  // today's options (PNG, pixel ratio 2, 0,0 1080×1080) and sees every
+  // photo and every line visible; nothing is left changed after.
+  // Cheapest wrong change: hide every Rect or every unnamed shape in
+  // grid mode; a line or a photo seen hidden fails.
+  it('saves a full grid as today', async () => {
+    const grid = twoByTwo([true, true, true, true]);
+
+    const { seenVisible, options, result } = await exportGrid(grid.all);
+
+    expect(options).toEqual({ pixelRatio: 2, mimeType: 'image/png', x: 0, y: 0, width: 1080, height: 1080 });
+    grid.all.forEach((node, i) => {
+      expect(seenVisible.get(node), `node ${i} in the image`).toBe(true);
+    });
+    await waitFor(() => expect(result.current.isExporting).toBe(false), { timeout: 3000 });
+    grid.all.forEach((node, i) => {
+      expect(node.shown(), `node ${i} still shown`).toBe(true);
+    });
+  }, 10000);
+});

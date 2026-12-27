@@ -1,6 +1,7 @@
 import React, { memo, useMemo, useCallback } from 'react';
 import { Group, Rect, Line } from 'react-konva';
 import type { GridZone } from '../../types/grid';
+import { EMPTY_CELL_MARK } from '../../hooks/useExport';
 
 interface GridZoneContainerProps {
   zone: GridZone;
@@ -97,13 +98,15 @@ const GridZoneContainerInner: React.FC<GridZoneContainerProps> = ({
       onTap={handleClick}
       clipFunc={clipFunc}
     >
-      {/* Zone background - only visible when empty */}
+      {/* Zone background - only visible when empty. The marks of an empty
+          cell carry EMPTY_CELL_MARK: the export hides them. */}
       {!hasElement && (
         <>
           {clipPoints ? (
             // Polygon border for diagonal/zigzag zones
             <Line
               points={clipPoints.concat([clipPoints[0], clipPoints[1]])}
+              name={EMPTY_CELL_MARK}
               fill={`${lineColor}14`}
               stroke={lineColor}
               strokeWidth={lineWidth}
@@ -117,6 +120,7 @@ const GridZoneContainerInner: React.FC<GridZoneContainerProps> = ({
               y={0}
               width={absWidth}
               height={absHeight}
+              name={EMPTY_CELL_MARK}
               fill={`${lineColor}14`}
               stroke={lineColor}
               strokeWidth={lineWidth}
@@ -134,6 +138,7 @@ const GridZoneContainerInner: React.FC<GridZoneContainerProps> = ({
             y={centerY - 30}
             width={60}
             height={60}
+            name={EMPTY_CELL_MARK}
             fill="#6366f1"
             cornerRadius={30}
             opacity={0.9}
@@ -147,6 +152,7 @@ const GridZoneContainerInner: React.FC<GridZoneContainerProps> = ({
             y={centerY - 3}
             width={30}
             height={6}
+            name={EMPTY_CELL_MARK}
             fill="white"
             listening={false}
           />
@@ -155,6 +161,7 @@ const GridZoneContainerInner: React.FC<GridZoneContainerProps> = ({
             y={centerY - 15}
             width={6}
             height={30}
+            name={EMPTY_CELL_MARK}
             fill="white"
             listening={false}
           />

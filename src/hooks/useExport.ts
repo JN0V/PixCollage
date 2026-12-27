@@ -30,6 +30,11 @@ export const freeExportRatio = (longest: number): number => {
   return ratio;
 };
 
+// The Konva name of the marks drawn on a grid cell with no photo (its tint
+// and its "+" button). They are the editor's, not the collage's: hidden
+// while the image is made, shown again after.
+export const EMPTY_CELL_MARK = 'empty-cell-mark';
+
 interface Rect { x: number; y: number; width: number; height: number }
 
 interface InkMetrics {
@@ -312,7 +317,17 @@ export const useExport = ({
       await new Promise(resolve => setTimeout(resolve, 50));
       setExportProgress(55);
       
-      const uri = stage.toDataURL(exportOptions);
+      // Hide the marks of empty cells for the image only, and show them
+      // again after, also when making the image fails.
+      const marks = (typeof stage.find === 'function' ? stage.find(`.${EMPTY_CELL_MARK}`) : [])
+        .filter((node) => node.visible());
+      marks.forEach((node) => node.visible(false));
+      let uri: string;
+      try {
+        uri = stage.toDataURL(exportOptions);
+      } finally {
+        marks.forEach((node) => node.visible(true));
+      }
       
       setExportProgress(75);
       await new Promise(resolve => setTimeout(resolve, 50));
