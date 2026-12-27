@@ -8,6 +8,7 @@ All notable changes to PixCollage will be documented in this file.
 
 **Update check on Android**
 - The Android app says when a newer version is published on GitHub, with "Update" (opens the new APK) and "Later" (asks again in seven days); once a day at most, never on the website
+- It also asks when coming back to the app left open, not only at start (#46)
 - The APK carries its real version, handed over by the build (`appVersionName`, `appVersionCode`), instead of always "1.0"
 
 **Grid System for Collage Layouts** 🎨
@@ -33,6 +34,8 @@ All notable changes to PixCollage will be documented in this file.
 - Short messages show again for 2.2 seconds, above the export window: images added, where an Android export was saved or that saving and sharing were unavailable, and the web export download (lost since 1.2.0)
 - A free mode export now keeps the texts, emojis and stickers placed beside the photos, instead of cutting the image to the photos' box
 - A free mode export no longer cuts the accents and tails of a text at the edge of the content, and saves the whole canvas again when it holds no photo nor sticker
+- A free mode export of a text inside a photo stops at the photo again, with no empty strip at its edge: the export keeps each text's letters whole as its font draws them at the export's size and on screen, the larger of the two on each side (accents, tails, italic letters), whatever the font and the distance to a photo's edge, and keeps a margin of a quarter of the font size where a text goes past the photos
+- On a phone held upright, the effects panel can be used again: the toolbar steps aside while it is open and comes back, open or folded as it was, when it closes (#49)
 
 ## [1.2.0] - 2025-11-09
 
