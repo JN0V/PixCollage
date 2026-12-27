@@ -36,6 +36,7 @@ All notable changes to PixCollage will be documented in this file.
 - A free mode export no longer cuts the accents and tails of a text at the edge of the content, and saves the whole canvas again when it holds no photo nor sticker
 - A free mode export of a text inside a photo stops at the photo again, with no empty strip at its edge: the export keeps each text's letters whole as its font draws them at the export's size and on screen, the larger of the two on each side (accents, tails, italic letters), whatever the font and the distance to a photo's edge, and keeps a margin of a quarter of the font size where a text goes past the photos
 - On a phone held upright, the effects panel can be used again: the toolbar steps aside while it is open and comes back, open or folded as it was, when it closes (#49)
+- A turned photo keeps its angle after a crop once the red box was resized or moved, on "Apply", "Cancel" and a crop that fails, and the part kept is drawn where it was before "Crop" (#50)
 
 ## [1.2.0] - 2025-11-09
 
