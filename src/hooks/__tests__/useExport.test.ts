@@ -297,3 +297,26 @@ describe('useExport, the letters drawn outside a text box', () => {
     expect(rect).toEqual({ x: 0, y: 0, width: 1080, height: 1080 });
   }, 10000);
 });
+
+// The pixelRatio given to toDataURL: in free mode, the larger of 2 and
+// 2160 ÷ the longest side of the rectangle saved; in grid mode, 2.
+describe('useExport, the pixel ratio', () => {
+  const ratioOf = async (nodes: FakeNode[], gridMode: 'free' | 'grid') =>
+    ((await exportOn(nodes, gridMode)) as unknown as { pixelRatio: number }).pixelRatio;
+
+  it('draws one photo shown 360×270 in free mode at pixelRatio 6', async () => {
+    expect(await ratioOf([fakeNode('Image', { x: 360, y: 405, width: 360, height: 270 })], 'free')).toBe(6);
+  }, 10000);
+
+  it('keeps pixelRatio 2 for content covering the whole 1080×1080 canvas', async () => {
+    expect(await ratioOf([fakeNode('Image', { x: 0, y: 0, width: 1080, height: 1080 })], 'free')).toBe(2);
+  }, 10000);
+
+  it('keeps pixelRatio 2 for the whole canvas when there is no photo', async () => {
+    expect(await ratioOf([fakeText('Bonjour', 60, { x: 400, y: 500, width: 300, height: 60 })], 'free')).toBe(2);
+  }, 10000);
+
+  it('keeps pixelRatio 2 in grid mode, whatever the photos', async () => {
+    expect(await ratioOf([fakeNode('Image', { x: 0, y: 0, width: 360, height: 270 })], 'grid')).toBe(2);
+  }, 10000);
+});
