@@ -8,6 +8,8 @@ interface NewCompositionModalProps {
   onSelectFree: () => void;
   onSelectGrid: (gridId: string) => void;
   onClose: () => void;
+  /** Shows a Cancel button that closes the window and keeps the collage. */
+  canCancel?: boolean;
 }
 
 const NewCompositionModalInner: React.FC<NewCompositionModalProps> = ({
@@ -15,6 +17,7 @@ const NewCompositionModalInner: React.FC<NewCompositionModalProps> = ({
   onSelectFree,
   onSelectGrid,
   onClose,
+  canCancel = false,
 }) => {
   const { t } = useTranslation();
   const [step, setStep] = useState<'choice' | 'grid'>('choice');
@@ -40,7 +43,9 @@ const NewCompositionModalInner: React.FC<NewCompositionModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+        {/* Only the choices scroll: Cancel, below them, stays in view */}
+        <div className="flex-1 min-h-0 overflow-y-auto" data-testid="new-composition-scroll">
         {step === 'choice' ? (
           <div className="p-6 sm:p-8">
             <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
@@ -178,6 +183,18 @@ const NewCompositionModalInner: React.FC<NewCompositionModalProps> = ({
                 </button>
               ))}
             </div>
+          </div>
+        )}
+        </div>
+        {canCancel && (
+          <div className="shrink-0 flex justify-end px-6 py-3 sm:px-8 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-5 py-2 rounded-lg border border-gray-300 text-gray-700 font-medium hover:bg-gray-100 transition-colors"
+            >
+              {t('common.cancel')}
+            </button>
           </div>
         )}
       </div>
