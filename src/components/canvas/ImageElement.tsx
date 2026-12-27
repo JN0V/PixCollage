@@ -313,6 +313,7 @@ const ImageElementInner: React.FC<ImageElementProps> = ({
             anchorStroke="#fff"
             anchorSize={12}
             keepRatio={false}
+            ignoreStroke
           />
         </>
       )}
