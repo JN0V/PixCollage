@@ -41,6 +41,7 @@ All notable changes to PixCollage will be documented in this file.
 - "New" no longer empties the collage at once: the collage is emptied only when Free Mode or a layout is chosen, and the window's "Cancel" goes back to it as it was (#61)
 - Adding a text opens its editor at once on that new text; the words typed no longer go to the text added before it, and "Cancel" keeps the new text, selected (#66)
 - On a phone held upright, the collage opens whole above the open toolbar (about 30% for 1080×1080, 20% for 1080×1920) when the first element is put on an empty free canvas, a layout is chosen or the canvas size changes, shown from its top-left; the work area ends at the open toolbar's top edge, so at 100% the canvas's bottom can be scrolled into view. The fit never goes above 100% nor under 20% (on a smaller screen the canvas opens at 20% from its top-left, the rest reached by scrolling); a second or later photo no longer scrolls a fitted canvas off the screen; and "Zoom+" and "Zoom-" still step by 10 points (#73)
+- Letting go of a crop handle no longer moves the red box: the sides not dragged stay where they were and the dragged side stays under the finger, so "Apply" keeps exactly what the box framed instead of cutting a strip off the photo's left and top (#77)
 - A grid saved before every cell is filled no longer shows the "+" button and the tint of its empty cells: they are hidden while the image is made and shown again after, also when saving fails; the lines between the cells stay as chosen under "Lines" (#68)
 
 ## [1.2.0] - 2025-11-09
