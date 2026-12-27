@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSafeArea } from '../../hooks/useSafeArea';
 import {
@@ -45,6 +45,8 @@ interface MobileToolbarProps {
   onCancelCrop: () => void;
   // The open toolbar's own box, for the work area to end at its top edge
   panelRef?: React.Ref<HTMLDivElement>;
+  // Called once the open toolbar is placed anew (its bottom offset changed)
+  onPlacementChange?: () => void;
 }
 
 const MobileToolbarInner: React.FC<MobileToolbarProps> = ({
@@ -78,12 +80,19 @@ const MobileToolbarInner: React.FC<MobileToolbarProps> = ({
   onApplyCrop,
   onCancelCrop,
   panelRef,
+  onPlacementChange,
 }) => {
   const { t } = useTranslation();
   const safeArea = useSafeArea();
 
   // Calculate bottom offset for Android 3-button nav or iOS home indicator
   const bottomOffset = !isLandscape ? Math.max(safeArea.bottom, 0) : 0;
+
+  // The safe area arrives after the first render and moves the open toolbar
+  // up: whoever ends at its top edge must measure it again
+  useLayoutEffect(() => {
+    onPlacementChange?.();
+  }, [bottomOffset, onPlacementChange]);
 
   if (isCollapsed) {
     return (

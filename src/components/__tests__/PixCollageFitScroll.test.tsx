@@ -139,4 +139,36 @@ describe('PixCollage fit: scroll and folded toolbar', () => {
     expect(area.style.height).toBe('469px');
     expect(label()).toBe('1080 × 1080 px • 30%');
   }, 15000);
+
+  it('ends the work area at the toolbar once the safe area lifts it, in free mode', async () => {
+    // The 3-button nav bar: screen 48 px taller than the window, so the
+    // toolbar's bottom offset becomes 48 px after the first render
+    const screenHeight = Object.getOwnPropertyDescriptor(window.screen, 'height');
+    Object.defineProperty(window.screen, 'height', { configurable: true, value: 963 });
+    const withOffset = proto.getBoundingClientRect;
+    Object.defineProperty(proto, 'getBoundingClientRect', {
+      configurable: true,
+      writable: true,
+      value(this: HTMLElement) {
+        if (isToolbar(this)) {
+          const panel = this.closest('.fixed') as HTMLElement | null;
+          const offset = panel ? parseFloat(panel.style.bottom) || 0 : 0;
+          return rect(571 - offset, 412, 344);
+        }
+        return withOffset.call(this);
+      },
+    });
+    try {
+      const area = await freeCollageWithPhoto();
+      // 571 − 48 − 102: the canvas's bottom edge stays reachable above the toolbar
+      expect(area.style.height).toBe('421px');
+      for (let i = 0; i < 7; i++) fireEvent.click(screen.getByRole('button', { name: 'Zoom+' }));
+      await sleep(50);
+      expect(label()).toBe('1080 × 1080 px • 100%');
+      expect(area.style.height).toBe('421px');
+    } finally {
+      if (screenHeight) Object.defineProperty(window.screen, 'height', screenHeight);
+      else delete (window.screen as unknown as Record<string, unknown>).height;
+    }
+  }, 15000);
 });

@@ -331,6 +331,22 @@ const PixCollage = () => {
     return () => window.removeEventListener('resize', measureToolbarRoom);
   }, [measureToolbarRoom]);
 
+  // The toolbar's own box can change without any state of ours: its bottom
+  // offset (the safe area, set after the first render) or its rows. A stable
+  // callback, for the memoised toolbar not to render again for it.
+  const measureToolbarRoomRef = useRef(measureToolbarRoom);
+  useLayoutEffect(() => {
+    measureToolbarRoomRef.current = measureToolbarRoom;
+  }, [measureToolbarRoom]);
+  const onToolbarPlacementChange = useCallback(() => measureToolbarRoomRef.current(), []);
+  useEffect(() => {
+    const toolbar = toolbarRef.current;
+    if (!toolbar || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => measureToolbarRoomRef.current());
+    observer.observe(toolbar);
+    return () => observer.disconnect();
+  }, [toolbarShown, mobileToolbarCollapsed]);
+
   // A fit is asked, then done once the work area has its new size
   const [fitRequest, setFitRequest] = useState(0);
   const requestFit = useCallback(() => setFitRequest(n => n + 1), []);
@@ -741,6 +757,7 @@ const PixCollage = () => {
       {toolbarShown && (
         <MobileToolbar
           panelRef={toolbarRef}
+          onPlacementChange={onToolbarPlacementChange}
           isCollapsed={mobileToolbarCollapsed}
           onToggleCollapse={toggleToolbar}
           isLandscape={isLandscape}
