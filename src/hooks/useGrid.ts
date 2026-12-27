@@ -9,9 +9,12 @@ interface UseGridProps {
   canvasSize: { width: number; height: number };
   elements: CanvasElement[];
   setElements: React.Dispatch<React.SetStateAction<CanvasElement[]>>;
+  // The selection of the collage: a photo a new layout puts aside,
+  // hidden, is no longer selected
+  setSelectedId?: React.Dispatch<React.SetStateAction<string | null>>;
 }
 
-export const useGrid = ({ canvasSize, elements, setElements }: UseGridProps) => {
+export const useGrid = ({ canvasSize, elements, setElements, setSelectedId }: UseGridProps) => {
   const [gridMode, setGridMode] = useState<GridMode>('free');
   const [selectedGridId, setSelectedGridId] = useState<string | null>(null);
   const [gridZones, setGridZones] = useState<GridZone[]>([]);
@@ -20,13 +23,80 @@ export const useGrid = ({ canvasSize, elements, setElements }: UseGridProps) => 
   const [gridLineWidth, setGridLineWidth] = useState(2);
   const [gridLineStyle, setGridLineStyle] = useState<'solid' | 'dashed' | 'dotted' | 'dash-dot' | 'long-dash' | 'zigzag'>('dashed');
 
+  // Photos of the cells a smaller layout had no room for, in order:
+  // kept, not shown, back in the next layout that has room
+  const [waitingIds, setWaitingIds] = useState<string[]>([]);
+
   const selectGrid = useCallback((gridId: string) => {
     const template = gridTemplates.find(t => t.id === gridId);
     if (!template) return;
 
+    const zones: GridZone[] = template.zones.map(z => ({ ...z }));
+
+    if (gridMode === 'grid') {
+      // The photos go into the new cells in the order of the old cells,
+      // then the photos that were waiting
+      const photos = new Map(
+        elements
+          .filter((el): el is ImageElement => el.type === 'image')
+          .map(el => [el.id, el])
+      );
+      const queue: string[] = [];
+      for (const id of [...gridZones.map(z => z.elementId), ...waitingIds]) {
+        if (id && photos.has(id) && !queue.includes(id)) queue.push(id);
+      }
+
+      const placed = new Map<string, Partial<ImageElement>>();
+      zones.forEach((zone, index) => {
+        const id = queue[index];
+        if (!id) return;
+        zone.elementId = id;
+        const photo = photos.get(id)!;
+        const abs = getAbsoluteZone(zone, canvasSize.width, canvasSize.height);
+        // Covering its cell, centred and straight
+        const scale = Math.max(abs.width / photo.width, abs.height / photo.height);
+        placed.set(id, {
+          x: abs.x + (abs.width - photo.width * scale) / 2,
+          y: abs.y + (abs.height - photo.height * scale) / 2,
+          scaleX: scale,
+          scaleY: scale,
+          rotation: 0,
+        });
+      });
+
+      const asideIds = queue.slice(zones.length);
+      setWaitingIds(asideIds);
+      // A photo put aside is hidden: it cannot stay selected
+      if (setSelectedId && asideIds.length > 0) {
+        setSelectedId(prev => (prev !== null && asideIds.includes(prev) ? null : prev));
+      }
+      if (placed.size > 0) {
+        setElements(prev =>
+          prev.map(el => {
+            const place = placed.get(el.id);
+            return place ? ({ ...el, ...place } as CanvasElement) : el;
+          })
+        );
+      }
+    }
+
+    setSelectedGridId(gridId);
+    setGridZones(zones);
+    setShowGridOverlay(template.zones.length > 0);
+  }, [gridMode, gridZones, waitingIds, elements, canvasSize, setElements, setSelectedId]);
+
+  /**
+   * Starts a new grid collage: grid mode, the layout's cells all empty
+   */
+  const startGrid = useCallback((gridId: string) => {
+    const template = gridTemplates.find(t => t.id === gridId);
+    if (!template) return;
+
+    setGridMode('grid');
     setSelectedGridId(gridId);
     setGridZones(template.zones.map(z => ({ ...z })));
     setShowGridOverlay(template.zones.length > 0);
+    setWaitingIds([]);
   }, []);
 
   /**
@@ -99,6 +169,7 @@ export const useGrid = ({ canvasSize, elements, setElements }: UseGridProps) => 
    */
   const clearGrid = useCallback(() => {
     setGridZones(prev => prev.map(z => ({ ...z, imageId: undefined })));
+    setWaitingIds([]);
   }, []);
 
   // Assign element to zone (for grid mode)
@@ -139,6 +210,7 @@ export const useGrid = ({ canvasSize, elements, setElements }: UseGridProps) => 
     gridLineStyle,
     setGridLineStyle,
     selectGrid,
+    startGrid,
     assignImageToZone,
     assignElementToZone,
     removeElementFromZone,
