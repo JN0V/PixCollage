@@ -51,6 +51,8 @@ const PixCollage = () => {
   const [editingTextElement, setEditingTextElement] = useState<TextElement | null>(null);
   const [showGridSelector, setShowGridSelector] = useState(false);
   const [showNewComposition, setShowNewComposition] = useState(true); // Show at startup
+  // No Cancel at startup: there is no collage to go back to
+  const [canCancelNewComposition, setCanCancelNewComposition] = useState(false);
   const [showLineSettings, setShowLineSettings] = useState(false);
   
   // Orientation basée sur les dimensions de la fenêtre (plus de distinction desktop/mobile)
@@ -136,6 +138,10 @@ const PixCollage = () => {
   useEffect(() => {
     if (!selectedId || isCropping) setShowFilters(false);
   }, [selectedId, isCropping]);
+
+  // The filters panel renders only with a selected image, out of cropping,
+  // and once its values are known (MobileFiltersPanel returns null without).
+  const filtersPanelShown = showFilters && selectedId !== null && !isCropping && tempFilters !== null;
 
   // Sync tempFilters when selected image changes (intentionally only tracking id)
   useEffect(() => {
@@ -351,13 +357,28 @@ const PixCollage = () => {
 
   // Crop functions moved to elementActions hook
 
+  // Empty the collage: done only once a new start is chosen in the window
+  const resetCollage = () => {
+    elementActions.handleClear(); // Clear all elements
+    grid.clearGrid(); // Clear grid zones
+    setCanvasZoom(1); // Reset zoom
+    // The canvas area is kept between two collages: the new one starts
+    // at its top left, not at the old one's scroll
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+      scrollRef.current.scrollLeft = 0;
+    }
+  };
+
   // Handle new composition choices
-  const handleStartFreeMode = useCallback(() => {
+  const handleStartFreeMode = () => {
+    resetCollage();
     grid.setGridMode('free');
     setShowNewComposition(false);
-  }, [grid]);
+  };
 
   const handleStartGridMode = (gridId: string) => {
+    resetCollage();
     grid.setGridMode('grid');
     grid.selectGrid(gridId);
     
@@ -374,13 +395,10 @@ const PixCollage = () => {
     setShowNewComposition(false);
   };
   
-  // New composition - reset everything
+  // New composition - only opens the window; Cancel there keeps the collage
   const handleNewComposition = () => {
-    elementActions.handleClear(); // Clear all elements
-    grid.clearGrid(); // Clear grid zones
-    grid.setGridMode('free'); // Reset to free mode
-    setCanvasZoom(1); // Reset zoom
-    setShowNewComposition(true); // Show composition modal
+    setCanCancelNewComposition(true);
+    setShowNewComposition(true);
   };
 
   // Handle adding image to a specific grid zone
@@ -657,44 +675,48 @@ const PixCollage = () => {
         </div>
       </div>
       
-      {/* Toolbar - Always visible (adapts to portrait/landscape) */}
-      <MobileToolbar
-        isCollapsed={mobileToolbarCollapsed}
-        onToggleCollapse={toggleToolbar}
-        isLandscape={isLandscape}
-        isCropping={isCropping}
-        selectedId={selectedId}
-        selectedElementType={selectedElement?.type || null}
-        selectedImageExists={!!selectedImage}
-        hasElements={elements.length > 0}
-        onAddImages={() => (open ? open() : fileInputRef.current?.click())}
-        onEditText={() => selectedElement?.type === 'text' && handleTextDoubleClick(selectedElement.id)}
-        onCrop={elementActions.startCrop}
-        onToggleFilters={toggleFilters}
-        onAddText={addTextWithEditor}
-        onAddEmoji={() => setShowEmojiPicker(true)}
-        onShowStickerPicker={() => setShowStickerPicker(true)}
-        onShowGridSelector={() => setShowGridSelector(true)}
-        gridMode={grid.gridMode}
-        onExport={handleExport}
-        onShowLineSettings={() => setShowLineSettings(true)}
-        onShowCanvasSizeMenu={() => setShowCanvasSizeMenu(true)}
-        canvasSize={canvasSize}
-        canvasZoom={canvasZoom}
-        onZoomIn={zoomIn}
-        onZoomOut={zoomOut}
-        onZoomReset={zoomReset}
-        onNewComposition={handleNewComposition}
-        onBringForward={elementActions.bringForward}
-        onSendBackward={elementActions.sendBackward}
-        onDelete={elementActions.handleDelete}
-        onApplyCrop={elementActions.applyCrop}
-        onCancelCrop={elementActions.cancelCrop}
-      />
+      {/* Toolbar (adapts to portrait/landscape). Upright, it gives its place to
+          the filters panel while that is shown: drawn over each other, the
+          panel's controls could not be touched. */}
+      {!(filtersPanelShown && !isLandscape) && (
+        <MobileToolbar
+          isCollapsed={mobileToolbarCollapsed}
+          onToggleCollapse={toggleToolbar}
+          isLandscape={isLandscape}
+          isCropping={isCropping}
+          selectedId={selectedId}
+          selectedElementType={selectedElement?.type || null}
+          selectedImageExists={!!selectedImage}
+          hasElements={elements.length > 0}
+          onAddImages={() => (open ? open() : fileInputRef.current?.click())}
+          onEditText={() => selectedElement?.type === 'text' && handleTextDoubleClick(selectedElement.id)}
+          onCrop={elementActions.startCrop}
+          onToggleFilters={toggleFilters}
+          onAddText={addTextWithEditor}
+          onAddEmoji={() => setShowEmojiPicker(true)}
+          onShowStickerPicker={() => setShowStickerPicker(true)}
+          onShowGridSelector={() => setShowGridSelector(true)}
+          gridMode={grid.gridMode}
+          onExport={handleExport}
+          onShowLineSettings={() => setShowLineSettings(true)}
+          onShowCanvasSizeMenu={() => setShowCanvasSizeMenu(true)}
+          canvasSize={canvasSize}
+          canvasZoom={canvasZoom}
+          onZoomIn={zoomIn}
+          onZoomOut={zoomOut}
+          onZoomReset={zoomReset}
+          onNewComposition={handleNewComposition}
+          onBringForward={elementActions.bringForward}
+          onSendBackward={elementActions.sendBackward}
+          onDelete={elementActions.handleDelete}
+          onApplyCrop={elementActions.applyCrop}
+          onCancelCrop={elementActions.cancelCrop}
+        />
+      )}
       
       {/* Filters panel */}
       <MobileFiltersPanel
-        show={showFilters && selectedId !== null && !isCropping}
+        show={filtersPanelShown}
         isLandscape={isLandscape}
         filters={tempFilters}
         onFilterChange={updateTempFilter}
@@ -874,6 +896,7 @@ const PixCollage = () => {
         onSelectFree={handleStartFreeMode}
         onSelectGrid={handleStartGridMode}
         onClose={() => setShowNewComposition(false)}
+        canCancel={canCancelNewComposition}
       />
 
       {/* Grid selector modal - for changing grid after starting */}

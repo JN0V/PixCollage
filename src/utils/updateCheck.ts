@@ -1,10 +1,13 @@
 import { Capacitor } from '@capacitor/core';
 
 // Update check for the Android app installed by hand (issue #39).
-// Once a day at most, it asks GitHub for the latest release; when that
+// At start and each time the app comes back to the screen, once a day
+// at most (a failed ask, as with no network or no answer within 30 s,
+// does not count), it asks GitHub for the latest release; when that
 // release is newer than the app and holds PixCollage.apk, it offers it.
-// "Later" puts every offer off for seven days. It never runs on the
-// website, nor in a build made without VITE_APP_VERSION.
+// "Later" puts every offer off for seven days, even when tapped while
+// GitHub is being asked. It never runs on the website, nor in a build
+// made without VITE_APP_VERSION.
 
 export const LATEST_RELEASE_API = 'https://api.github.com/repos/JN0V/PixCollage/releases/latest';
 export const LATEST_APK_URL = 'https://github.com/JN0V/PixCollage/releases/latest/download/PixCollage.apk';
@@ -12,6 +15,8 @@ export const APK_NAME = 'PixCollage.apk';
 
 export const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
+/** An ask GitHub has not answered by then counts as failed: the next return asks again. */
+export const FETCH_TIMEOUT_MS = 30 * 1000;
 
 const KEY_LAST_CHECK = 'pixcollage.update.lastCheck';
 const KEY_LATEST = 'pixcollage.update.latest';
@@ -25,6 +30,8 @@ export interface UpdateCheckDeps {
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
   now: () => number;
   storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+  /** How long an ask may wait for GitHub; FETCH_TIMEOUT_MS when left out. */
+  timeoutMs?: number;
 }
 
 /** Parses `1.2.3` or `v1.2.3` into its numbers; anything else is null. */
@@ -68,12 +75,29 @@ function safeSet(storage: UpdateCheckDeps['storage'], key: string, value: string
 /**
  * Asks GitHub for the latest release. Returns its version when it holds
  * PixCollage.apk, null when it does not, undefined when the answer could
- * not be had or read.
+ * not be had or read, or did not come within the time allowed.
  */
 async function fetchLatest(deps: UpdateCheckDeps): Promise<string | null | undefined> {
+  const controller = typeof AbortController === 'function' ? new AbortController() : undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => {
+      controller?.abort();
+      resolve(undefined);
+    }, deps.timeoutMs ?? FETCH_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([askLatest(deps, controller?.signal), timedOut]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function askLatest(deps: UpdateCheckDeps, signal: AbortSignal | undefined): Promise<string | null | undefined> {
   try {
     const response = await deps.fetch(LATEST_RELEASE_API, {
       headers: { Accept: 'application/vnd.github+json' },
+      ...(signal ? { signal } : {}),
     });
     if (!response.ok) return undefined;
     const release: unknown = await response.json();
@@ -90,6 +114,12 @@ async function fetchLatest(deps: UpdateCheckDeps): Promise<string | null | undef
   }
 }
 
+function isSnoozed(deps: UpdateCheckDeps): boolean {
+  const now = deps.now();
+  const snoozedAt = readNumber(deps.storage, KEY_SNOOZED_AT);
+  return snoozedAt !== null && now >= snoozedAt && now - snoozedAt < SNOOZE_MS;
+}
+
 /**
  * The version to offer, or null. Never throws: any failure gives null,
  * so the app works as without the check.
@@ -102,8 +132,7 @@ export async function checkForUpdate(deps: UpdateCheckDeps): Promise<string | nu
     const { storage } = deps;
     const now = deps.now();
 
-    const snoozedAt = readNumber(storage, KEY_SNOOZED_AT);
-    if (snoozedAt !== null && now >= snoozedAt && now - snoozedAt < SNOOZE_MS) return null;
+    if (isSnoozed(deps)) return null;
 
     const lastCheck = readNumber(storage, KEY_LAST_CHECK);
     let latest: string | null;
@@ -111,11 +140,14 @@ export async function checkForUpdate(deps: UpdateCheckDeps): Promise<string | nu
       latest = storage.getItem(KEY_LATEST);
     } else {
       const answer = await fetchLatest(deps);
-      if (answer === undefined) return null; // offline or unreadable: try again next launch
+      if (answer === undefined) return null; // offline or unreadable: try again next time
       latest = answer;
       safeSet(storage, KEY_LAST_CHECK, String(now));
       safeSet(storage, KEY_LATEST, answer);
     }
+
+    // "Later" may have been tapped while GitHub was being asked: it still holds.
+    if (isSnoozed(deps)) return null;
 
     const latestVersion = parseVersion(latest);
     if (!latestVersion || compareVersions(latestVersion, current) <= 0) return null;
@@ -143,14 +175,35 @@ export function defaultDeps(): UpdateCheckDeps {
 
 let pending: Promise<string | null> | null = null;
 
-/** One check per app start, however many times the banner mounts. */
-export function checkForUpdateOnce(deps?: UpdateCheckDeps): Promise<string | null> {
+/**
+ * Runs the check, sharing the one in flight: a start and a return to
+ * the app at the same moment ask GitHub once. Each later call checks
+ * again, within the bounds of checkForUpdate (once a day, Later, the
+ * platform).
+ */
+export function checkForUpdateShared(deps?: UpdateCheckDeps): Promise<string | null> {
   if (!pending) {
+    let started: Promise<string | null>;
     try {
-      pending = checkForUpdate(deps ?? defaultDeps());
+      started = checkForUpdate(deps ?? defaultDeps());
     } catch {
-      pending = Promise.resolve(null);
+      started = Promise.resolve(null);
     }
+    pending = started.finally(() => {
+      pending = null;
+    });
   }
   return pending;
+}
+
+/**
+ * Calls back each time the page turns visible again: on Android, the
+ * app coming back to the screen (issue #46). Returns the unsubscribe.
+ */
+export function onReturnToApp(callback: () => void, doc: Document = document): () => void {
+  const listener = () => {
+    if (doc.visibilityState === 'visible') callback();
+  };
+  doc.addEventListener('visibilitychange', listener);
+  return () => doc.removeEventListener('visibilitychange', listener);
 }
