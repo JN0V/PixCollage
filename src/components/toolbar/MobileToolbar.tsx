@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSafeArea } from '../../hooks/useSafeArea';
 import {
@@ -43,6 +43,10 @@ interface MobileToolbarProps {
   onDelete: () => void;
   onApplyCrop: () => void;
   onCancelCrop: () => void;
+  // The open toolbar's own box, for the work area to end at its top edge
+  panelRef?: React.Ref<HTMLDivElement>;
+  // Called once the open toolbar is placed anew (its bottom offset changed)
+  onPlacementChange?: () => void;
 }
 
 const MobileToolbarInner: React.FC<MobileToolbarProps> = ({
@@ -75,12 +79,20 @@ const MobileToolbarInner: React.FC<MobileToolbarProps> = ({
   onDelete,
   onApplyCrop,
   onCancelCrop,
+  panelRef,
+  onPlacementChange,
 }) => {
   const { t } = useTranslation();
   const safeArea = useSafeArea();
 
   // Calculate bottom offset for Android 3-button nav or iOS home indicator
   const bottomOffset = !isLandscape ? Math.max(safeArea.bottom, 0) : 0;
+
+  // The safe area arrives after the first render and moves the open toolbar
+  // up: whoever ends at its top edge must measure it again
+  useLayoutEffect(() => {
+    onPlacementChange?.();
+  }, [bottomOffset, onPlacementChange]);
 
   if (isCollapsed) {
     return (
@@ -101,6 +113,7 @@ const MobileToolbarInner: React.FC<MobileToolbarProps> = ({
 
   return (
     <div
+      ref={panelRef}
       className={`fixed z-50 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 shadow-2xl border border-gray-200 ${
         isLandscape
           ? 'right-0 top-0 bottom-0 w-48 flex flex-col'
