@@ -70,7 +70,7 @@ const PixCollage = () => {
   const selectedImage = selectedElement?.type === 'image' ? selectedElement : null;
 
   // Grid system integration
-  const grid = useGrid({ canvasSize, elements, setElements });
+  const grid = useGrid({ canvasSize, elements, setElements, setSelectedId });
   
   // Image handlers
   const { onDrop: onDropHandler } = useImageHandlers({

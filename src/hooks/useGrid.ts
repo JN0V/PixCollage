@@ -9,9 +9,12 @@ interface UseGridProps {
   canvasSize: { width: number; height: number };
   elements: CanvasElement[];
   setElements: React.Dispatch<React.SetStateAction<CanvasElement[]>>;
+  // The selection of the collage: a photo a new layout puts aside,
+  // hidden, is no longer selected
+  setSelectedId?: React.Dispatch<React.SetStateAction<string | null>>;
 }
 
-export const useGrid = ({ canvasSize, elements, setElements }: UseGridProps) => {
+export const useGrid = ({ canvasSize, elements, setElements, setSelectedId }: UseGridProps) => {
   const [gridMode, setGridMode] = useState<GridMode>('free');
   const [selectedGridId, setSelectedGridId] = useState<string | null>(null);
   const [gridZones, setGridZones] = useState<GridZone[]>([]);
@@ -61,7 +64,12 @@ export const useGrid = ({ canvasSize, elements, setElements }: UseGridProps) => 
         });
       });
 
-      setWaitingIds(queue.slice(zones.length));
+      const asideIds = queue.slice(zones.length);
+      setWaitingIds(asideIds);
+      // A photo put aside is hidden: it cannot stay selected
+      if (setSelectedId && asideIds.length > 0) {
+        setSelectedId(prev => (prev !== null && asideIds.includes(prev) ? null : prev));
+      }
       if (placed.size > 0) {
         setElements(prev =>
           prev.map(el => {
@@ -75,7 +83,7 @@ export const useGrid = ({ canvasSize, elements, setElements }: UseGridProps) => 
     setSelectedGridId(gridId);
     setGridZones(zones);
     setShowGridOverlay(template.zones.length > 0);
-  }, [gridMode, gridZones, waitingIds, elements, canvasSize, setElements]);
+  }, [gridMode, gridZones, waitingIds, elements, canvasSize, setElements, setSelectedId]);
 
   /**
    * Starts a new grid collage: grid mode, the layout's cells all empty
