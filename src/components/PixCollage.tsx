@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { useDebounce } from '../hooks/useDebounce';
 import { Stage, Layer } from 'react-konva';
 import { useDropzone } from 'react-dropzone';
@@ -70,7 +70,7 @@ const PixCollage = () => {
   const selectedImage = selectedElement?.type === 'image' ? selectedElement : null;
 
   // Grid system integration
-  const grid = useGrid({ canvasSize, elements, setElements });
+  const grid = useGrid({ canvasSize, elements, setElements, setSelectedId });
   
   // Image handlers
   const { onDrop: onDropHandler } = useImageHandlers({
@@ -80,6 +80,8 @@ const PixCollage = () => {
     setSelectedId,
     setToast,
     scrollRef,
+    gridMode: grid.gridMode,
+    canvasZoom,
   });
   
   // Element actions (delete, z-order, crop)
@@ -292,20 +294,100 @@ const PixCollage = () => {
     
     const scaleX = containerWidth / canvasSize.width;
     const scaleY = containerHeight / canvasSize.height;
-    const scale = Math.min(scaleX, scaleY, 1); // Ne pas zoomer plus que 100%
+    // Never above 100%, never under 20% (the floor of "Zoom-"): under it the
+    // canvas is shown from its top-left and the rest reached by scrolling
+    const scale = Math.max(Math.min(scaleX, scaleY, 1), 0.2);
     
     setCanvasZoom(scale);
+    // A fitted canvas is shown from its top-left
+    container.scrollTop = 0;
+    container.scrollLeft = 0;
   }, [canvasSize]);
+
+  // The toolbar held upright and open covers the bottom of the screen: the
+  // work area ends at its top edge (null: no such limit, the area as before)
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const [toolbarRoom, setToolbarRoom] = useState<number | null>(null);
+  const toolbarShown = !(filtersPanelShown && !isLandscape);
+  const measureToolbarRoom = useCallback(() => {
+    if (isLandscape || mobileToolbarCollapsed) {
+      setToolbarRoom(null);
+      return;
+    }
+    const toolbar = toolbarRef.current;
+    const area = scrollRef.current;
+    // Toolbar given way to the filters panel: keep the area as it was
+    if (!toolbar || !area) return;
+    // Page coordinates: the toolbar is fixed, the area moves with the page
+    const toolbarTop = toolbar.getBoundingClientRect().top + window.scrollY;
+    const areaTop = area.getBoundingClientRect().top + window.scrollY;
+    const room = Math.max(Math.floor(toolbarTop - areaTop), 100);
+    setToolbarRoom(prev => (prev === room ? prev : room));
+  }, [isLandscape, mobileToolbarCollapsed]);
+
+  useLayoutEffect(() => {
+    measureToolbarRoom();
+  }, [measureToolbarRoom, toolbarShown, isCropping, grid.gridMode, canvasSize]);
+
+  useEffect(() => {
+    window.addEventListener('resize', measureToolbarRoom);
+    return () => window.removeEventListener('resize', measureToolbarRoom);
+  }, [measureToolbarRoom]);
+
+  // The toolbar's own box can change without any state of ours: its bottom
+  // offset (the safe area, set after the first render) or its rows. A stable
+  // callback, for the memoised toolbar not to render again for it.
+  const measureToolbarRoomRef = useRef(measureToolbarRoom);
+  useLayoutEffect(() => {
+    measureToolbarRoomRef.current = measureToolbarRoom;
+  }, [measureToolbarRoom]);
+  const onToolbarPlacementChange = useCallback(() => measureToolbarRoomRef.current(), []);
+  useEffect(() => {
+    const toolbar = toolbarRef.current;
+    if (!toolbar || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => measureToolbarRoomRef.current());
+    observer.observe(toolbar);
+    return () => observer.disconnect();
+  }, [toolbarShown, mobileToolbarCollapsed]);
+
+  // A fit is asked, then done once the work area has its new size
+  const [fitRequest, setFitRequest] = useState(0);
+  const requestFit = useCallback(() => setFitRequest(n => n + 1), []);
+  const zoomToFitRef = useRef(zoomToFit);
+  useEffect(() => {
+    zoomToFitRef.current = zoomToFit;
+  }, [zoomToFit]);
+  useEffect(() => {
+    if (fitRequest === 0) return;
+    // Small delay to ensure layout is ready
+    const id = setTimeout(() => zoomToFitRef.current(), 100);
+    return () => clearTimeout(id);
+  }, [fitRequest]);
 
   // Auto-zoom to fit when entering grid mode or changing grid template
   useEffect(() => {
     if (grid.gridMode === 'grid' && grid.gridZones.length > 0) {
-      // Small delay to ensure layout is ready
-      setTimeout(() => {
-        zoomToFit();
-      }, 100);
+      requestFit();
     }
-  }, [grid.gridMode, grid.gridZones.length, zoomToFit]);
+  }, [grid.gridMode, grid.gridZones.length, requestFit]);
+
+  // Fit again when the canvas size changes
+  const lastCanvasSize = useRef(canvasSize);
+  useEffect(() => {
+    if (lastCanvasSize.current === canvasSize) return;
+    lastCanvasSize.current = canvasSize;
+    requestFit();
+  }, [canvasSize, requestFit]);
+
+  // Fit when the first element is put on an empty canvas in free mode
+  const lastElementCount = useRef(elements.length);
+  useEffect(() => {
+    const before = lastElementCount.current;
+    lastElementCount.current = elements.length;
+    if (grid.gridMode === 'free' && before === 0 && elements.length > 0) {
+      requestFit();
+    }
+  }, [elements.length, grid.gridMode, requestFit]);
 
   // Export hook
   const { isExporting, exportProgress, handleExport } = useExport({
@@ -372,8 +454,8 @@ const PixCollage = () => {
 
   const handleStartGridMode = (gridId: string) => {
     resetCollage();
-    grid.setGridMode('grid');
-    grid.selectGrid(gridId);
+    // A new start begins with empty cells: no photo of the old collage
+    grid.startGrid(gridId);
     
     // Auto-adapt canvas format based on orientation
     if (isLandscape) {
@@ -505,7 +587,11 @@ const PixCollage = () => {
               <div 
                 className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl overflow-auto border border-gray-200 shadow-inner" 
                 style={{ 
-                  height: Math.min(canvasSize.height + 40, window.innerHeight - 200),
+                  height: Math.min(
+                    canvasSize.height + 40,
+                    window.innerHeight - 200,
+                    toolbarRoom ?? Infinity,
+                  ),
                   backgroundImage: 'radial-gradient(circle, #e5e7eb 1px, transparent 1px)',
                   backgroundSize: '20px 20px',
                   touchAction: 'pan-x pan-y',
@@ -671,8 +757,10 @@ const PixCollage = () => {
       {/* Toolbar (adapts to portrait/landscape). Upright, it gives its place to
           the filters panel while that is shown: drawn over each other, the
           panel's controls could not be touched. */}
-      {!(filtersPanelShown && !isLandscape) && (
+      {toolbarShown && (
         <MobileToolbar
+          panelRef={toolbarRef}
+          onPlacementChange={onToolbarPlacementChange}
           isCollapsed={mobileToolbarCollapsed}
           onToggleCollapse={toggleToolbar}
           isLandscape={isLandscape}
