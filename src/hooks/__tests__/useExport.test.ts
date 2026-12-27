@@ -1,7 +1,7 @@
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type Konva from 'konva';
-import { useExport } from '../useExport';
+import { useExport, freeExportRatio } from '../useExport';
 
 // The export is run through its hook, on a stand-in for the Konva stage
 // (jsdom draws no canvas). The stage holds the nodes a scenario's Given
@@ -319,4 +319,33 @@ describe('useExport, the pixel ratio', () => {
   it('keeps pixelRatio 2 in grid mode, whatever the photos', async () => {
     expect(await ratioOf([fakeNode('Image', { x: 0, y: 0, width: 360, height: 270 })], 'grid')).toBe(2);
   }, 10000);
+});
+
+// The saved image's size as Konva makes it: its canvas is side × pixelRatio,
+// cut to a whole number by the browser.
+describe('useExport, the saved size of small content', () => {
+  const savedOf = async (nodes: FakeNode[]) => {
+    const o = (await exportOn(nodes, 'free')) as unknown as {
+      pixelRatio: number; width: number; height: number;
+    };
+    return { width: Math.floor(o.width * o.pixelRatio), height: Math.floor(o.height * o.pixelRatio) };
+  };
+
+  // A rule reading the width only would draw it at ratio 8: 2160×2880.
+  it('saves a portrait photo shown 270×360 at 1620×2160, its height 2160', async () => {
+    expect(await savedOf([fakeNode('Image', { x: 405, y: 360, width: 270, height: 360 })]))
+      .toEqual({ width: 1620, height: 2160 });
+  }, 10000);
+
+  // 2160 ÷ 535 × 535 is 2159.99… in floating point: saved 2159 if not raised.
+  it('saves a photo 535 px wide 2160 px wide, not 2159', async () => {
+    const size = await savedOf([fakeNode('Image', { x: 100, y: 100, width: 535, height: 401.25 })]);
+    expect(size.width).toBe(2160);
+  }, 10000);
+
+  it('gives 2160 exactly on the longest side, whatever its size below 1080', () => {
+    for (let side = 1; side < 1080; side += 0.25) {
+      expect(Math.floor(side * freeExportRatio(side))).toBe(2160);
+    }
+  });
 });

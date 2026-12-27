@@ -18,6 +18,18 @@ const INK_EDGE = 1;
 // twice the width of a 1080 px phone screen.
 const FREE_EXPORT_SIDE = 2160;
 
+// The pixel ratio that draws a side of `longest` canvas px FREE_EXPORT_SIDE
+// px long. Konva sizes its canvas to side × ratio, which the browser cuts to
+// a whole number: 2160 ÷ 535 × 535 is 2159.99…, saved 2159. The ratio is
+// raised by the least step that brings the product to 2160.
+export const freeExportRatio = (longest: number): number => {
+  let ratio = FREE_EXPORT_SIDE / longest;
+  for (let i = 0; i < 8 && longest * ratio < FREE_EXPORT_SIDE; i++) {
+    ratio *= 1 + Number.EPSILON;
+  }
+  return ratio;
+};
+
 interface Rect { x: number; y: number; width: number; height: number }
 
 interface InkMetrics {
@@ -283,7 +295,7 @@ export const useExport = ({
           exportOptions.height ?? stage.height(),
         );
         if (isFinite(longest) && longest > 0) {
-          exportOptions = { ...exportOptions, pixelRatio: Math.max(2, FREE_EXPORT_SIDE / longest) };
+          exportOptions = { ...exportOptions, pixelRatio: Math.max(2, freeExportRatio(longest)) };
         }
       } else {
         // Grid mode: export full canvas with exact dimensions
