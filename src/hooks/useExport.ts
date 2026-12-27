@@ -13,6 +13,23 @@ const TEXT_OVERHANG = 0.25;
 // anti-aliased edge of its letters.
 const INK_EDGE = 1;
 
+// The longest side, in px, of the image saved in free mode when its content
+// is smaller than that at pixelRatio 2: a full 1080×1080 canvas's size today,
+// twice the width of a 1080 px phone screen.
+const FREE_EXPORT_SIDE = 2160;
+
+// The pixel ratio that draws a side of `longest` canvas px FREE_EXPORT_SIDE
+// px long. Konva sizes its canvas to side × ratio, which the browser cuts to
+// a whole number: 2160 ÷ 535 × 535 is 2159.99…, saved 2159. The ratio is
+// raised by the least step that brings the product to 2160.
+export const freeExportRatio = (longest: number): number => {
+  let ratio = FREE_EXPORT_SIDE / longest;
+  for (let i = 0; i < 8 && longest * ratio < FREE_EXPORT_SIDE; i++) {
+    ratio *= 1 + Number.EPSILON;
+  }
+  return ratio;
+};
+
 interface Rect { x: number; y: number; width: number; height: number }
 
 interface InkMetrics {
@@ -267,6 +284,18 @@ export const useExport = ({
           if (w > 0 && h > 0) {
             exportOptions = { ...exportOptions, x, y, width: w, height: h };
           }
+        }
+
+        // Content smaller than the canvas is drawn larger, up to the size a
+        // full square canvas is saved at: its longest side FREE_EXPORT_SIDE
+        // px, never below pixelRatio 2, so no image is larger than today's.
+        // The rectangle above is kept as measured at pixelRatio 2.
+        const longest = Math.max(
+          exportOptions.width ?? stage.width(),
+          exportOptions.height ?? stage.height(),
+        );
+        if (isFinite(longest) && longest > 0) {
+          exportOptions = { ...exportOptions, pixelRatio: Math.max(2, freeExportRatio(longest)) };
         }
       } else {
         // Grid mode: export full canvas with exact dimensions
