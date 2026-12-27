@@ -17,8 +17,8 @@ export const useTextEmoji = ({
 }: UseTextEmojiProps) => {
   const { t } = useTranslation();
 
-  // Add text element
-  const addText = useCallback(() => {
+  // Add text element; returns it so its editor can open on it
+  const addText = useCallback((): TextElement => {
     const baseZ = elements.length > 0 ? Math.max(...elements.map(el => el.zIndex)) : 0;
     const newText: TextElement = {
       type: 'text',
@@ -36,6 +36,7 @@ export const useTextEmoji = ({
     };
     setElements(prev => [...prev, newText]);
     setSelectedId(newText.id);
+    return newText;
   }, [elements, canvasSize, setElements, setSelectedId, t]);
 
   // Add emoji element
