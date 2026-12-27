@@ -69,3 +69,20 @@ it('says the crop failed when the box does not touch the photo', () => {
   expect(setToast).toHaveBeenCalledWith('toast.cropFailed');
   expect(result.current.elements[0]).toEqual(photo);
 });
+
+// Failed crop after a resize: the red box's onTransformEnd hands back
+// { x, y, width, height } only; the angle comes back all the same.
+it('gives the turned photo its angle back when the crop fails after a resize', () => {
+  const { result, setToast, photo } = setup(52);
+  act(() => { result.current.actions.startCrop(); });
+  act(() => { result.current.setTempCropData({ x: 136, y: 77, width: 180, height: 135 }); });
+  act(() => { result.current.actions.applyCrop(); });
+
+  expect(result.current.isCropping).toBe(false);
+  expect(setToast).toHaveBeenCalledWith('toast.cropFailed');
+  const el = result.current.elements[0] as ImageElement;
+  expect(el.rotation).toBe(52);
+  expect([el.x, el.y]).toEqual([100, 50]);
+  expect(el.image).toBe(photo.image);
+  expect([el.width, el.height, el.scaleX, el.scaleY]).toEqual([4000, 3000, 0.09, 0.09]);
+});
