@@ -372,8 +372,8 @@ const PixCollage = () => {
 
   const handleStartGridMode = (gridId: string) => {
     resetCollage();
-    grid.setGridMode('grid');
-    grid.selectGrid(gridId);
+    // A new start begins with empty cells: no photo of the old collage
+    grid.startGrid(gridId);
     
     // Auto-adapt canvas format based on orientation
     if (isLandscape) {
