@@ -37,6 +37,7 @@ All notable changes to PixCollage will be documented in this file.
 - A free mode export of a text inside a photo stops at the photo again, with no empty strip at its edge: the export keeps each text's letters whole as its font draws them at the export's size and on screen, the larger of the two on each side (accents, tails, italic letters), whatever the font and the distance to a photo's edge, and keeps a margin of a quarter of the font size where a text goes past the photos
 - On a phone held upright, the effects panel can be used again: the toolbar steps aside while it is open and comes back, open or folded as it was, when it closes (#49)
 - A free mode export keeps the photos' detail: content less than 1080 px on its longest side on the canvas is saved 2160 px on that side (one photo shown 360×270 gives 2160×1620 px instead of 720×540), as a full 1080×1080 canvas already is. On the 800×600 canvas, a full canvas or a text alone is now saved 2160×1620 instead of 1600×1200. Content 1080 px or longer is saved at twice its size, as before: a full 1080×1080 or 1080×1920 canvas is saved 2160×2160 or 2160×3840, and grid mode is unchanged (#51)
+- A turned photo keeps its angle after a crop once the red box was resized or moved, on "Apply", "Cancel" and a crop that fails, and the part kept is drawn where it was before "Crop" (#50)
 - "New" no longer empties the collage at once: the collage is emptied only when Free Mode or a layout is chosen, and the window's "Cancel" goes back to it as it was (#61)
 
 ## [1.2.0] - 2025-11-09
