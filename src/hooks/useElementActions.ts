@@ -1,4 +1,5 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { CanvasElement, ImageElement, TempCropData } from '../types/canvas';
 
 interface UseElementActionsProps {
@@ -9,6 +10,8 @@ interface UseElementActionsProps {
   setIsCropping: React.Dispatch<React.SetStateAction<boolean>>;
   tempCropData: TempCropData | null;
   setTempCropData: React.Dispatch<React.SetStateAction<TempCropData | null>>;
+  /** Shows a short message, here when a crop fails. */
+  setToast?: (message: string) => void;
 }
 
 export const useElementActions = ({
@@ -19,7 +22,28 @@ export const useElementActions = ({
   setIsCropping,
   tempCropData,
   setTempCropData,
+  setToast,
 }: UseElementActionsProps) => {
+  const { t } = useTranslation();
+  // The photo's angle when crop mode began, kept by the hook itself until
+  // crop mode ends: the red box hands back only its place and size, so the
+  // box data cannot be trusted to carry it.
+  const cropRotationRef = useRef(0);
+  // Whether crop mode is on, and a count that changes each time it begins
+  // or ends: a crop still being made when crop mode ended ("Cancel", or a
+  // first "Apply" that finished) leaves the photo alone.
+  const cropActiveRef = useRef(false);
+  const cropSessionRef = useRef(0);
+  // A crop is being made: a second "Apply" waits for it, adding nothing.
+  const cropApplyingRef = useRef(false);
+
+  // Ends crop mode for the hook: what it kept from startCrop is let go.
+  const endCropSession = useCallback(() => {
+    cropActiveRef.current = false;
+    cropApplyingRef.current = false;
+    cropSessionRef.current += 1;
+    cropRotationRef.current = 0;
+  }, []);
 
   // Delete selected element
   const handleDelete = useCallback(() => {
@@ -100,8 +124,12 @@ export const useElementActions = ({
     const selectedImage = elements.find(el => el.id === selectedId && el.type === 'image') as ImageElement | undefined;
     if (!selectedImage) return;
     
-    // If image is rotated, reset rotation to 0 for easier cropping
-    // Store original rotation in tempCropData for potential restore
+    // If image is rotated, reset rotation to 0 for easier cropping;
+    // the hook keeps the angle to give it back when crop mode ends.
+    cropRotationRef.current = selectedImage.rotation;
+    cropActiveRef.current = true;
+    cropApplyingRef.current = false;
+    cropSessionRef.current += 1;
     if (selectedImage.rotation !== 0) {
       // Calculate the center of the rotated image
       const imgWidth = selectedImage.width * selectedImage.scaleX;
@@ -125,8 +153,7 @@ export const useElementActions = ({
         y: newY,
         width: imgWidth,
         height: imgHeight,
-        originalRotation: selectedImage.rotation, // Store original rotation
-      } as TempCropData);
+      });
     } else {
       setIsCropping(true);
       // Initialize crop rect at image position with image dimensions
@@ -139,10 +166,25 @@ export const useElementActions = ({
     }
   }, [selectedId, elements, setIsCropping, setTempCropData, setElements]);
 
+  // Crop: end crop mode leaving the photo as it was (its rotation back),
+  // with a message saying the crop failed.
+  const failCrop = useCallback((reason: unknown) => {
+    console.error('[CROP] Crop failed:', reason);
+    const originalRotation = cropRotationRef.current;
+    if (originalRotation !== 0 && selectedId) {
+      setElements(prev => prev.map(el =>
+        el.id === selectedId ? { ...el, rotation: originalRotation } as CanvasElement : el
+      ));
+    }
+    endCropSession();
+    setToast?.(t('toast.cropFailed'));
+    setIsCropping(false);
+    setTempCropData(null);
+  }, [selectedId, setElements, setToast, t, setIsCropping, setTempCropData, endCropSession]);
+
   // Crop: Apply crop
   // tempCropData contains ABSOLUTE canvas coordinates
   const applyCrop = useCallback(() => {
-    console.log('[CROP] applyCrop called', { tempCropData, selectedId });
     if (!tempCropData || !selectedId) {
       console.log('[CROP] Missing tempCropData or selectedId');
       return;
@@ -153,75 +195,96 @@ export const useElementActions = ({
       console.log('[CROP] No selected image found');
       return;
     }
+    // Crop mode already ended, or a crop is being made: a second press
+    // (or a press on a stale button) changes nothing.
+    if (!cropActiveRef.current || cropApplyingRef.current) {
+      console.log('[CROP] No crop to apply, or one is being made');
+      return;
+    }
+    // The angle and crop mode this crop belongs to, kept for when its
+    // picture is ready.
+    const originalRotation = cropRotationRef.current;
+    const session = cropSessionRef.current;
+    const isCurrent = () => cropSessionRef.current === session;
 
-    console.log('[CROP] Selected image:', {
-      x: selectedImage.x,
-      y: selectedImage.y,
-      width: selectedImage.width,
-      height: selectedImage.height,
-      scaleX: selectedImage.scaleX,
-      scaleY: selectedImage.scaleY,
-      imageSrc: selectedImage.image.src?.substring(0, 50)
-    });
-
-    // Calculate offset from image position (tempCropData is in absolute coords)
-    const offsetX = tempCropData.x - selectedImage.x;
-    const offsetY = tempCropData.y - selectedImage.y;
-    
-    // Convert to source image coordinates (before scaling)
-    const sx = offsetX / selectedImage.scaleX;
-    const sy = offsetY / selectedImage.scaleY;
-    const sw = tempCropData.width / selectedImage.scaleX;
-    const sh = tempCropData.height / selectedImage.scaleY;
-
-    console.log('[CROP] Crop params:', { offsetX, offsetY, sx, sy, sw, sh });
-
-    // Use the original image directly instead of creating a new one
-    const sourceImage = selectedImage.image;
-    
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      console.log('[CROP] Failed to get canvas context');
+    // Keep only the part of the red box that lies on the photo: the box may
+    // be stretched far outside it, where the photo has no pixel to give.
+    const shownWidth = selectedImage.width * selectedImage.scaleX;
+    const shownHeight = selectedImage.height * selectedImage.scaleY;
+    const left = Math.max(tempCropData.x, selectedImage.x);
+    const top = Math.max(tempCropData.y, selectedImage.y);
+    const right = Math.min(tempCropData.x + tempCropData.width, selectedImage.x + shownWidth);
+    const bottom = Math.min(tempCropData.y + tempCropData.height, selectedImage.y + shownHeight);
+    const boxWidth = right - left;
+    const boxHeight = bottom - top;
+    if (!(boxWidth > 0 && boxHeight > 0)) {
+      failCrop('the crop box does not cover the photo');
       return;
     }
 
+    // Convert to source image coordinates (before scaling), within the photo
+    const sx = Math.max(0, (left - selectedImage.x) / selectedImage.scaleX);
+    const sy = Math.max(0, (top - selectedImage.y) / selectedImage.scaleY);
+    const sw = Math.min(selectedImage.width - sx, boxWidth / selectedImage.scaleX);
+    const sh = Math.min(selectedImage.height - sy, boxHeight / selectedImage.scaleY);
+
+    // Use the original image directly instead of creating a new one
+    const sourceImage = selectedImage.image;
+
     // Draw the area at the photo's own resolution, not at its size on the
-    // canvas: the cropped picture keeps every pixel of the original area.
+    // canvas: the cropped picture keeps every pixel of the original area,
+    // and no more than the photo has there.
     const pixelWidth = Math.max(1, Math.round(sw));
     const pixelHeight = Math.max(1, Math.round(sh));
-    canvas.width = pixelWidth;
-    canvas.height = pixelHeight;
-    // Scale that shows the new picture at the red box's size on the canvas
-    const newScaleX = tempCropData.width / pixelWidth;
-    const newScaleY = tempCropData.height / pixelHeight;
+    // Scale that shows the new picture at the cropped area's size on the canvas
+    const newScaleX = boxWidth / pixelWidth;
+    const newScaleY = boxHeight / pixelHeight;
 
     try {
-      ctx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, pixelWidth, pixelHeight);
-      console.log('[CROP] drawImage successful');
+      const canvas = document.createElement('canvas');
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        failCrop('no 2D context for a ' + pixelWidth + '×' + pixelHeight + ' canvas');
+        return;
+      }
 
+      ctx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, pixelWidth, pixelHeight);
+
+      cropApplyingRef.current = true;
       canvas.toBlob((blob) => {
+        // Crop mode ended meanwhile ("Cancel"): the photo stays as it left it
+        if (!isCurrent()) return;
         if (!blob) {
-          console.log('[CROP] Failed to create blob');
+          failCrop('the browser made no picture of the crop');
           return;
         }
-        console.log('[CROP] Blob created:', blob.size, 'bytes');
         
         const url = URL.createObjectURL(blob);
         const croppedImage = new window.Image();
         croppedImage.onload = () => {
-          console.log('[CROP] Cropped image loaded, updating elements');
-          // Restore original rotation if it was stored
-          const originalRotation = tempCropData.originalRotation ?? 0;
-          
+          URL.revokeObjectURL(url);
+          if (!isCurrent()) return;
+          // Give the photo back the angle it had before crop mode. It
+          // turns around its top-left corner (x, y): the kept part's corner,
+          // dx, dy from it in crop mode, is turned with it so the kept part
+          // is drawn where it was before "Crop".
+          endCropSession();
+          const angle = (originalRotation * Math.PI) / 180;
+          const dx = left - selectedImage.x;
+          const dy = top - selectedImage.y;
+          const newX = selectedImage.x + dx * Math.cos(angle) - dy * Math.sin(angle);
+          const newY = selectedImage.y + dx * Math.sin(angle) + dy * Math.cos(angle);
+
           setElements(elements.map(el =>
             el.id === selectedId
               ? {
                   ...el,
                   image: croppedImage,
-                  // Keep the crop rect position as the new image position
-                  x: tempCropData.x,
-                  y: tempCropData.y,
+                  // The kept part's corner, turned with the photo
+                  x: newX,
+                  y: newY,
                   width: pixelWidth,
                   height: pixelHeight,
                   scaleX: newScaleX,
@@ -230,25 +293,28 @@ export const useElementActions = ({
                 } as CanvasElement
               : el
           ));
-          URL.revokeObjectURL(url);
           setIsCropping(false);
           setTempCropData(null);
         };
         croppedImage.onerror = (e) => {
-          console.error('[CROP] Failed to load cropped image:', e);
           URL.revokeObjectURL(url);
+          if (!isCurrent()) return;
+          failCrop(e);
         };
         croppedImage.src = url;
       }, 'image/png');
     } catch (e) {
-      console.error('[CROP] Error during crop:', e);
+      if (isCurrent()) failCrop(e);
     }
-  }, [tempCropData, selectedId, elements, setElements, setIsCropping, setTempCropData]);
+  }, [tempCropData, selectedId, elements, setElements, setIsCropping, setTempCropData, failCrop, endCropSession]);
 
   // Crop: Cancel crop - restore original rotation if it was changed
   const cancelCrop = useCallback(() => {
-    // If we stored an original rotation, restore it
-    if (tempCropData?.originalRotation !== undefined && selectedId) {
+    // If crop mode set the photo straight, give it its angle back. A crop
+    // still being made is dropped: the photo is left as before "Crop".
+    const originalRotation = cropActiveRef.current ? cropRotationRef.current : 0;
+    endCropSession();
+    if (originalRotation !== 0 && selectedId) {
       const selectedImage = elements.find(el => el.id === selectedId && el.type === 'image') as ImageElement | undefined;
       if (selectedImage) {
         // Calculate center and restore rotation
@@ -261,14 +327,14 @@ export const useElementActions = ({
         
         setElements(elements.map(el =>
           el.id === selectedId
-            ? { ...el, x: newX, y: newY, rotation: tempCropData.originalRotation } as CanvasElement
+            ? { ...el, x: newX, y: newY, rotation: originalRotation } as CanvasElement
             : el
         ));
       }
     }
     setIsCropping(false);
     setTempCropData(null);
-  }, [setIsCropping, setTempCropData, tempCropData, selectedId, elements, setElements]);
+  }, [setIsCropping, setTempCropData, selectedId, elements, setElements, endCropSession]);
 
   return {
     handleDelete,
