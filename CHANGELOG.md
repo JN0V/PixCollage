@@ -40,6 +40,7 @@ All notable changes to PixCollage will be documented in this file.
 - A turned photo keeps its angle after a crop once the red box was resized or moved, on "Apply", "Cancel" and a crop that fails, and the part kept is drawn where it was before "Crop" (#50)
 - "New" no longer empties the collage at once: the collage is emptied only when Free Mode or a layout is chosen, and the window's "Cancel" goes back to it as it was (#61)
 - Adding a text opens its editor at once on that new text; the words typed no longer go to the text added before it, and "Cancel" keeps the new text, selected (#66)
+- A grid saved before every cell is filled no longer shows the "+" button and the tint of its empty cells: they are hidden while the image is made and shown again after, also when saving fails; the lines between the cells stay as chosen under "Lines" (#68)
 
 ## [1.2.0] - 2025-11-09
 
