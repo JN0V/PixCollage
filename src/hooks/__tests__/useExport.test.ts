@@ -67,6 +67,8 @@ async function exportOn(nodes: FakeNode[], gridMode: 'free' | 'grid') {
     await result.current.handleExport();
   });
   await waitFor(() => expect(toDataURL).toHaveBeenCalledTimes(1), { timeout: 3000 });
+  // The export ends on a timer: none may outlive the test.
+  await waitFor(() => expect(result.current.isExporting).toBe(false), { timeout: 3000 });
   return toDataURL.mock.calls[0][0] as unknown as Box;
 }
 
