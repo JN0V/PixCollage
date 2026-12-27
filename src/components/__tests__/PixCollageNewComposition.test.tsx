@@ -121,6 +121,10 @@ async function renderCollageOfTwoPhotosAndAText() {
   await screen.findByText(/^2 elements • 1080×1080px/, undefined, { timeout: 3000 });
   fireEvent.click(screen.getByRole('button', { name: /Texte/ }));
   await screen.findByText(/^3 elements • 1080×1080px/, undefined, { timeout: 3000 });
+  // Adding a text opens its editor (#66): close it, the text kept.
+  expect(document.querySelector('textarea')).not.toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(document.querySelector('textarea')).toBeNull();
 }
 
 describe('PixCollage new composition', () => {

@@ -115,16 +115,9 @@ const PixCollage = () => {
     if (text) setEditingTextElement(text);
   };
 
-  // Add text and open editor immediately
+  // Add text and open its editor on the very element just created
   const addTextWithEditor = () => {
-    textEmoji.addText();
-    // Find the last text element (just added)
-    setTimeout(() => {
-      const lastText = elements.filter(el => el.type === 'text').pop() as TextElement | undefined;
-      if (lastText) {
-        setEditingTextElement(lastText);
-      }
-    }, 0);
+    setEditingTextElement(textEmoji.addText());
   };
 
   useEffect(() => {
