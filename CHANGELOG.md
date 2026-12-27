@@ -39,6 +39,7 @@ All notable changes to PixCollage will be documented in this file.
 - A free mode export keeps the photos' detail: content less than 1080 px on its longest side on the canvas is saved 2160 px on that side (one photo shown 360×270 gives 2160×1620 px instead of 720×540), as a full 1080×1080 canvas already is. On the 800×600 canvas, a full canvas or a text alone is now saved 2160×1620 instead of 1600×1200. Content 1080 px or longer is saved at twice its size, as before: a full 1080×1080 or 1080×1920 canvas is saved 2160×2160 or 2160×3840, and grid mode is unchanged (#51)
 - A turned photo keeps its angle after a crop once the red box was resized or moved, on "Apply", "Cancel" and a crop that fails, and the part kept is drawn where it was before "Crop" (#50)
 - "New" no longer empties the collage at once: the collage is emptied only when Free Mode or a layout is chosen, and the window's "Cancel" goes back to it as it was (#61)
+- Adding a text opens its editor at once on that new text; the words typed no longer go to the text added before it, and "Cancel" keeps the new text, selected (#66)
 
 ## [1.2.0] - 2025-11-09
 
