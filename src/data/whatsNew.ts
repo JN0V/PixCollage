@@ -17,6 +17,11 @@ export interface WhatsNewChange {
 
 export const WHATS_NEW: WhatsNewChange[] = [
   {
+    id: 'crop-stays-on-its-photo',
+    en: 'While you crop a photo, a tap beside it no longer changes another photo.',
+    fr: "Pendant que vous recadrez une photo, un appui à côté ne modifie plus une autre photo.",
+  },
+  {
     id: 'whats-new-window',
     en: 'After an update, the app now tells you what is new.',
     fr: "Après une mise à jour, l'application vous dit maintenant ce qui est nouveau.",

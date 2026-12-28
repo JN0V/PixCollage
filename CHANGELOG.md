@@ -38,6 +38,7 @@ A change the app's user sees also gets its sentence for the Android app's "What'
 - Integrated `MobileFiltersPanel` component
 
 ### Fixed
+- In crop mode, a tap on another photo, a text, an emoji, a sticker or the empty canvas no longer changes anything: the crop stays on its photo until "Apply" or "Cancel", which give that photo back its angle, and the other photo is no longer turned or cut to a strip (#99)
 - Filter panel labels, its reset button and close hover text, and the canvas size dialog title are now translated (no more French or raw keys such as `mobile.reset` and `canvas.size` in English)
 - Short messages show again for 2.2 seconds, above the export window: images added, where an Android export was saved or that saving and sharing were unavailable, and the web export download (lost since 1.2.0)
 - A free mode export now keeps the texts, emojis and stickers placed beside the photos, instead of cutting the image to the photos' box

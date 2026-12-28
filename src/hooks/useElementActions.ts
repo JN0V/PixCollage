@@ -36,6 +36,9 @@ export const useElementActions = ({
   const cropSessionRef = useRef(0);
   // A crop is being made: a second "Apply" waits for it, adding nothing.
   const cropApplyingRef = useRef(false);
+  // The photo crop mode began on: "Apply", "Cancel" and a failed crop act
+  // on it, never on whatever is selected when they run (issue #99).
+  const cropIdRef = useRef<string | null>(null);
 
   // Ends crop mode for the hook: what it kept from startCrop is let go.
   const endCropSession = useCallback(() => {
@@ -43,6 +46,7 @@ export const useElementActions = ({
     cropApplyingRef.current = false;
     cropSessionRef.current += 1;
     cropRotationRef.current = 0;
+    cropIdRef.current = null;
   }, []);
 
   // Delete selected element
@@ -127,6 +131,7 @@ export const useElementActions = ({
     // If image is rotated, reset rotation to 0 for easier cropping;
     // the hook keeps the angle to give it back when crop mode ends.
     cropRotationRef.current = selectedImage.rotation;
+    cropIdRef.current = selectedImage.id;
     cropActiveRef.current = true;
     cropApplyingRef.current = false;
     cropSessionRef.current += 1;
@@ -171,9 +176,10 @@ export const useElementActions = ({
   const failCrop = useCallback((reason: unknown) => {
     console.error('[CROP] Crop failed:', reason);
     const originalRotation = cropRotationRef.current;
-    if (originalRotation !== 0 && selectedId) {
+    const croppedId = cropIdRef.current ?? selectedId;
+    if (originalRotation !== 0 && croppedId) {
       setElements(prev => prev.map(el =>
-        el.id === selectedId ? { ...el, rotation: originalRotation } as CanvasElement : el
+        el.id === croppedId ? { ...el, rotation: originalRotation } as CanvasElement : el
       ));
     }
     endCropSession();
@@ -185,12 +191,14 @@ export const useElementActions = ({
   // Crop: Apply crop
   // tempCropData contains ABSOLUTE canvas coordinates
   const applyCrop = useCallback(() => {
-    if (!tempCropData || !selectedId) {
+    // The photo crop mode began on, whatever is selected now
+    const croppedId = cropIdRef.current ?? selectedId;
+    if (!tempCropData || !croppedId) {
       console.log('[CROP] Missing tempCropData or selectedId');
       return;
     }
     
-    const selectedImage = elements.find(el => el.id === selectedId && el.type === 'image') as ImageElement | undefined;
+    const selectedImage = elements.find(el => el.id === croppedId && el.type === 'image') as ImageElement | undefined;
     if (!selectedImage) {
       console.log('[CROP] No selected image found');
       return;
@@ -278,7 +286,7 @@ export const useElementActions = ({
           const newY = selectedImage.y + dx * Math.sin(angle) + dy * Math.cos(angle);
 
           setElements(elements.map(el =>
-            el.id === selectedId
+            el.id === croppedId
               ? {
                   ...el,
                   image: croppedImage,
@@ -313,9 +321,10 @@ export const useElementActions = ({
     // If crop mode set the photo straight, give it its angle back. A crop
     // still being made is dropped: the photo is left as before "Crop".
     const originalRotation = cropActiveRef.current ? cropRotationRef.current : 0;
+    const croppedId = cropIdRef.current ?? selectedId;
     endCropSession();
-    if (originalRotation !== 0 && selectedId) {
-      const selectedImage = elements.find(el => el.id === selectedId && el.type === 'image') as ImageElement | undefined;
+    if (originalRotation !== 0 && croppedId) {
+      const selectedImage = elements.find(el => el.id === croppedId && el.type === 'image') as ImageElement | undefined;
       if (selectedImage) {
         // Calculate center and restore rotation
         const imgWidth = selectedImage.width * selectedImage.scaleX;
@@ -326,7 +335,7 @@ export const useElementActions = ({
         const newY = centerY - imgHeight / 2;
         
         setElements(elements.map(el =>
-          el.id === selectedId
+          el.id === croppedId
             ? { ...el, x: newX, y: newY, rotation: originalRotation } as CanvasElement
             : el
         ));

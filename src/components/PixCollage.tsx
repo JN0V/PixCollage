@@ -243,13 +243,19 @@ const PixCollage = () => {
     setShowLineSettings(false);
   }, []);
 
+  // In crop mode a tap elsewhere changes nothing: the crop stays on its
+  // photo until "Apply" or "Cancel" (issue #99).
+  const selectUnlessCropping = useCallback((id: string | null) => {
+    if (!isCropping) setSelectedId(id);
+  }, [isCropping]);
+
   // Memoized Stage click handler
   const handleStageClick = useCallback((e: { target: { getStage: () => unknown } }) => {
     const clickedOnEmpty = e.target === e.target.getStage();
     if (clickedOnEmpty) {
-      setSelectedId(null);
+      selectUnlessCropping(null);
     }
-  }, []);
+  }, [selectUnlessCropping]);
   
   // Two-finger pan gesture for scrolling the container
   const lastTouchCenter = useRef<{ x: number; y: number } | null>(null);
@@ -706,7 +712,7 @@ const PixCollage = () => {
                               key={img.id}
                               imageData={img}
                               isSelected={img.id === selectedId}
-                              onSelect={() => setSelectedId(img.id)}
+                              onSelect={() => selectUnlessCropping(img.id)}
                               onTransform={handleTransform}
                               snapRotation={snapRotation}
                               isCropping={isCropping && img.id === selectedId}
@@ -719,7 +725,7 @@ const PixCollage = () => {
                               key={txt.id}
                               textData={txt}
                               isSelected={txt.id === selectedId}
-                              onSelect={() => setSelectedId(txt.id)}
+                              onSelect={() => selectUnlessCropping(txt.id)}
                               onTransform={handleTransform}
                               onDoubleClick={handleTextDoubleClick}
                             />
@@ -729,7 +735,7 @@ const PixCollage = () => {
                               key={emoji.id}
                               emojiData={emoji}
                               isSelected={emoji.id === selectedId}
-                              onSelect={() => setSelectedId(emoji.id)}
+                              onSelect={() => selectUnlessCropping(emoji.id)}
                               onTransform={handleTransform}
                             />
                           ))}
@@ -738,7 +744,7 @@ const PixCollage = () => {
                               key={sticker.id}
                               sticker={sticker}
                               isSelected={sticker.id === selectedId}
-                              onSelect={() => setSelectedId(sticker.id)}
+                              onSelect={() => selectUnlessCropping(sticker.id)}
                               onTransform={handleTransform}
                               snapRotation={snapRotation}
                             />
