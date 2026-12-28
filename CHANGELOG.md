@@ -6,6 +6,9 @@ All notable changes to PixCollage will be documented in this file.
 
 ### Added
 
+**Background colour**
+- The collage now has a white background by default, behind and between the photos, instead of being saved transparent there; another colour is chosen under "Background" in the size menu, and "None" gives the transparent image back (#92)
+
 **Update check on Android**
 - The Android app says when a newer version is published on GitHub, with "Update" (opens the new APK) and "Later" (asks again in seven days); once a day at most, never on the website
 - It also asks when coming back to the app left open, not only at start (#46)
@@ -45,6 +48,7 @@ All notable changes to PixCollage will be documented in this file.
 - A grid saved before every cell is filled no longer shows the "+" button and the tint of its empty cells: they are hidden while the image is made and shown again after, also when saving fails; the lines between the cells stay as chosen under "Lines" (#68)
 - In grid mode, changing the layout keeps the photos already placed: each goes into a cell of the new layout, in the order of the old cells, covering it, centred and straight; photos the new layout has no room for are kept and come back in the next layout that has room. A photo put aside this way is no longer selected, so "Delete" cannot remove a photo nobody sees. Texts, emojis and stickers stay where they were, free mode is unchanged, and a new start still begins with empty cells (#72)
 - When the image of a collage cannot be made, the "Export in progress..." window closes by itself instead of staying open for good: a message says the export failed, the selection is given back and "Export" can be tapped again (#86)
+- An export whose image comes out empty (what Chromium gives for a canvas too large) no longer saves a 0-byte file nor says "PNG export downloaded": it says the export failed; a failure while measuring the content or saving the file also closes the window and says so (#89)
 
 ## [1.2.0] - 2025-11-09
 

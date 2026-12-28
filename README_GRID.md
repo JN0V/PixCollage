@@ -1,7 +1,8 @@
 <!-- workline
 sources: [src/types/grid.ts, src/hooks/useGrid.ts, src/components/controls/GridSelector.tsx, src/components/canvas/GridOverlay.tsx]
 checked: f456b63
-judged-in-parts: c8e33f8
+judged-in-parts: 4c2a031
+judged: 4c2a031
 -->
 # Grid System - Guide d'Utilisation
 

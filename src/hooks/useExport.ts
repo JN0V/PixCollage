@@ -166,6 +166,15 @@ export const measureTextInk = (node: Konva.Shape, box: Rect, pixelRatio = 1): Re
   }
 };
 
+// Whether a data url holds no image: not a string, an empty one, or one
+// with nothing after its comma (`data:,`, what Chromium gives for a canvas
+// too large to draw).
+export const isEmptyImage = (uri: unknown): boolean => {
+  if (typeof uri !== 'string' || uri === '') return true;
+  const comma = uri.indexOf(',');
+  return comma === -1 || uri.slice(comma + 1).trim() === '';
+};
+
 interface UseExportProps {
   stageRef: React.RefObject<Konva.Stage | null>;
   canvasSize: { width: number; height: number };
@@ -210,8 +219,18 @@ export const useExport = ({
     await new Promise(resolve => setTimeout(resolve, 50));
     setExportProgress(25);
     
-    // Wait for controls to be hidden
-    setTimeout(async () => {
+    // The export failed at a step (measuring the content, making the image,
+    // saving the file) or gave an empty image: the window closes, the
+    // collage and its selection are given back, and it is said, so that
+    // another export can be tried.
+    const fail = () => {
+      setToast(t('toast.exportFailed'));
+      setIsExporting(false);
+      setExportProgress(0);
+      setSelectedId(previousSelection);
+    };
+
+    const makeImage = async () => {
       const stage = stageRef.current!;
       let exportOptions: { 
         pixelRatio: number; 
@@ -230,6 +249,8 @@ export const useExport = ({
       // In grid mode, always export full canvas. In free mode, crop to content:
       // photos and stickers are Image nodes, texts and emojis are Text nodes.
       // With no photo nor sticker (no Image node), the whole canvas is saved.
+      // The background (a Rect of the canvas's size) is not content: it never
+      // makes the saved rectangle larger.
       if (gridMode === 'free') {
         const contentNodes = (stage.find('Image, Text') as Konva.Shape[])
           .filter((node) => node.visible());
@@ -325,17 +346,15 @@ export const useExport = ({
       let uri: string;
       try {
         uri = stage.toDataURL(exportOptions);
-      } catch {
-        // The image cannot be made (a canvas too large, for instance): the
-        // window closes, the collage and its selection are given back, and
-        // it is said, so that another export can be tried.
-        setToast(t('toast.exportFailed'));
-        setIsExporting(false);
-        setExportProgress(0);
-        setSelectedId(previousSelection);
-        return;
       } finally {
         marks.forEach((node) => node.visible(true));
+      }
+      // A canvas the browser cannot draw (too large, for instance) gives an
+      // empty image in Chromium, `data:,`, without throwing: no file is
+      // saved nor shared for it.
+      if (isEmptyImage(uri)) {
+        fail();
+        return;
       }
       
       setExportProgress(75);
@@ -394,6 +413,11 @@ export const useExport = ({
       
       // Restore selection
       setSelectedId(previousSelection);
+    };
+
+    // Wait for controls to be hidden; a throw at any step is a failure.
+    setTimeout(() => {
+      makeImage().catch(fail);
     }, 200);
   }, [stageRef, canvasSize, gridMode, selectedId, setSelectedId, setToast, t]);
 
