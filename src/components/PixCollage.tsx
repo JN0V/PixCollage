@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { useDebounce } from '../hooks/useDebounce';
-import { Stage, Layer } from 'react-konva';
+import { Stage, Layer, Rect } from 'react-konva';
 import { useDropzone } from 'react-dropzone';
 import { useTranslation } from 'react-i18next';
 import { PhotoIcon, LanguageIcon } from '@heroicons/react/24/outline';
@@ -22,12 +22,15 @@ import { StickerPicker } from './modals/StickerPicker';
 import { UpdateBanner } from './UpdateBanner';
 import type { CanvasElement, ImageElement, TextElement, EmojiElement, StickerElement, TempCropData } from '../types/canvas';
 import { canvasPresets } from '../types/canvas';
+import { COLORS } from '../data/colors';
 import { useGrid } from '../hooks/useGrid';
 import { useImageHandlers } from '../hooks/useImageHandlers';
 import { useElementActions } from '../hooks/useElementActions';
 import { useTextEmoji } from '../hooks/useTextEmoji';
 import { useStickers } from '../hooks/useStickers';
 import { useExport } from '../hooks/useExport';
+
+const DEFAULT_BACKGROUND = '#FFFFFF';
 
 const PixCollage = () => {
   const { t, i18n } = useTranslation();
@@ -37,6 +40,8 @@ const PixCollage = () => {
   const [canvasSize, setCanvasSize] = useState({ width: 1080, height: 1080 }); // Carré par défaut
   const [selectedPreset, setSelectedPreset] = useState('square');
   const [showCanvasSizeMenu, setShowCanvasSizeMenu] = useState(false);
+  // One colour behind the whole collage; null draws none (transparent image)
+  const [backgroundColor, setBackgroundColor] = useState<string | null>(DEFAULT_BACKGROUND);
   const [isCropping, setIsCropping] = useState(false);
   const [snapRotation] = useState(true); // Snap rotation always enabled
   const [tempCropData, setTempCropData] = useState<TempCropData | null>(null);
@@ -437,6 +442,7 @@ const PixCollage = () => {
     elementActions.handleClear(); // Clear all elements
     grid.clearGrid(); // Clear grid zones
     setCanvasZoom(1); // Reset zoom
+    setBackgroundColor(DEFAULT_BACKGROUND); // A new collage starts white
     // The canvas area is kept between two collages: the new one starts
     // at its top left, not at the old one's scroll
     if (scrollRef.current) {
@@ -630,6 +636,19 @@ const PixCollage = () => {
                       ref={stageRef}
                       onClick={handleStageClick}
                     >
+                      {/* Background: under everything, takes no touch, not an element */}
+                      {backgroundColor && (
+                        <Layer listening={false}>
+                          <Rect
+                            x={0}
+                            y={0}
+                            width={canvasSize.width}
+                            height={canvasSize.height}
+                            fill={backgroundColor}
+                            listening={false}
+                          />
+                        </Layer>
+                      )}
                       {grid.gridMode === 'grid' ? (
                         <>
                           {/* Images clipped in zones */}
@@ -807,7 +826,10 @@ const PixCollage = () => {
       {/* Canvas size selector modal */}
       {showCanvasSizeMenu && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowCanvasSizeMenu(false)}>
-          <div className="bg-white rounded-xl shadow-2xl p-6 max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
+          {/* Bounded by the screen (less the overlay's padding) and scrolled inside,
+              so every size, colour and "None" can be reached on a small phone */}
+          <div className="bg-white rounded-xl shadow-2xl max-w-sm w-full max-h-full flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="p-6 pb-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <h4 className="font-semibold text-gray-800 mb-4 text-lg">
               {t('canvas.size')}
             </h4>
@@ -829,6 +851,45 @@ const PixCollage = () => {
                   {preset.name} <span className="text-xs opacity-75">({preset.width}×{preset.height})</span>
                 </button>
               ))}
+            </div>
+            <p className="font-semibold text-gray-800 mt-6 mb-3">
+              {t('canvas.background')}
+            </p>
+            <div className="grid grid-cols-5 gap-2">
+              {COLORS.map((color) => (
+                <button
+                  key={color}
+                  onClick={() => setBackgroundColor(color)}
+                  className={`w-full h-10 rounded-lg border-2 transition-transform hover:scale-110 ${
+                    backgroundColor === color ? 'border-indigo-600 ring-2 ring-indigo-300' : 'border-gray-300'
+                  }`}
+                  style={{ backgroundColor: color }}
+                  title={color}
+                  aria-pressed={backgroundColor === color}
+                />
+              ))}
+            </div>
+            <button
+              onClick={() => setBackgroundColor(null)}
+              className={`w-full mt-2 px-4 py-3 text-left text-sm rounded-lg transition-colors ${
+                backgroundColor === null
+                  ? 'bg-indigo-600 text-white font-medium'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+              aria-pressed={backgroundColor === null}
+            >
+              {t('canvas.backgroundNone')}
+            </button>
+            </div>
+            {/* Outside the scrolled part, so it is always seen without scrolling:
+                a colour or "None" leaves the menu open, this closes it */}
+            <div className="px-6 pb-4 pt-2 shrink-0 border-t border-gray-100">
+              <button
+                onClick={() => setShowCanvasSizeMenu(false)}
+                className="w-full px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium"
+              >
+                {t('mobile.close')}
+              </button>
             </div>
           </div>
         </div>

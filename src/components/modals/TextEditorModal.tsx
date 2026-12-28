@@ -1,6 +1,7 @@
 import React, { useState, useEffect, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TextElement } from '../../types/canvas';
+import { COLORS } from '../../data/colors';
 
 interface TextEditorModalProps {
   show: boolean;
@@ -19,12 +20,6 @@ const FONT_FAMILIES = [
   'Comic Sans MS',
   'Impact',
   'Trebuchet MS',
-];
-
-const COLORS = [
-  '#000000', '#FFFFFF', '#FF0000', '#00FF00', '#0000FF',
-  '#FFFF00', '#FF00FF', '#00FFFF', '#FFA500', '#800080',
-  '#FFC0CB', '#A52A2A', '#808080', '#FFD700', '#4B0082',
 ];
 
 const TextEditorModalInner: React.FC<TextEditorModalProps> = ({

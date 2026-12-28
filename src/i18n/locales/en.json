@@ -57,7 +57,9 @@
     "addEmoji": "Emoji",
     "editText": "Edit Text",
     "selectEmoji": "Select Emoji",
-    "size": "Canvas size"
+    "size": "Canvas size",
+    "background": "Background",
+    "backgroundNone": "None"
   },
   "text": {
     "placeholder": "Enter your text...",
