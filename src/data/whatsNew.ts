@@ -22,6 +22,11 @@ export const WHATS_NEW: WhatsNewChange[] = [
     fr: "Pendant que vous recadrez une photo, un appui à côté ne modifie plus une autre photo.",
   },
   {
+    id: 'text-editor-buttons-on-screen',
+    en: 'The text editor now shows Apply and Cancel as soon as it opens.',
+    fr: "L'éditeur de texte affiche maintenant Appliquer et Annuler dès son ouverture.",
+  },
+  {
     id: 'whats-new-window',
     en: 'After an update, the app now tells you what is new.',
     fr: "Après une mise à jour, l'application vous dit maintenant ce qui est nouveau.",
