@@ -151,5 +151,9 @@
     "available": "La version {{version}} est disponible",
     "update": "Mettre à jour",
     "later": "Plus tard"
+  },
+  "whatsNew": {
+    "title": "Quoi de neuf",
+    "close": "Compris"
   }
 }

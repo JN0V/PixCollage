@@ -1,0 +1,24 @@
+// What the Android app tells its user after an update (issue #94).
+//
+// One entry per change the app's user sees, newest first, with a short
+// sentence in English and in French, written for the user: not a pull
+// request's title. Add the new entry at the top of the list, with an id
+// of its own that never changes; never put a version number here: the
+// version is chosen when the app is published, after the merge.
+// At its first start after an update, the app lists the entries it has
+// not shown yet; at the first start after an install, none.
+
+export interface WhatsNewChange {
+  /** Stays the same forever: the app records the ids it has shown. */
+  id: string;
+  en: string;
+  fr: string;
+}
+
+export const WHATS_NEW: WhatsNewChange[] = [
+  {
+    id: 'whats-new-window',
+    en: 'After an update, the app now tells you what is new.',
+    fr: "Après une mise à jour, l'application vous dit maintenant ce qui est nouveau.",
+  },
+];

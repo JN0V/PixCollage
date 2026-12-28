@@ -2,9 +2,14 @@
 
 All notable changes to PixCollage will be documented in this file.
 
+A change the app's user sees also gets its sentence for the Android app's "What's new" window: add an entry at the top of `WHATS_NEW` in `src/data/whatsNew.ts`, with an id of its own and one short plain sentence in English (`en`) and in French (`fr`), written for the app's users, not the pull request's title. Give it no version number: the version is chosen when the app is published.
+
 ## [Unreleased]
 
 ### Added
+
+**What's new on Android**
+- After an update, the Android app tells once, at its first start, what changed since the version last opened, in a short sentence each, newest first, in English or in French; nothing at the first install, nothing on the website, and with or without network (#94)
 
 **Background colour**
 - The collage now has a white background by default, behind and between the photos, instead of being saved transparent there; another colour is chosen under "Background" in the size menu, and "None" gives the transparent image back (#92)
