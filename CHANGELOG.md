@@ -54,6 +54,7 @@ A change the app's user sees also gets its sentence for the Android app's "What'
 - In grid mode, changing the layout keeps the photos already placed: each goes into a cell of the new layout, in the order of the old cells, covering it, centred and straight; photos the new layout has no room for are kept and come back in the next layout that has room. A photo put aside this way is no longer selected, so "Delete" cannot remove a photo nobody sees. Texts, emojis and stickers stay where they were, free mode is unchanged, and a new start still begins with empty cells (#72)
 - When the image of a collage cannot be made, the "Export in progress..." window closes by itself instead of staying open for good: a message says the export failed, the selection is given back and "Export" can be tapped again (#86)
 - An export whose image comes out empty (what Chromium gives for a canvas too large) no longer saves a 0-byte file nor says "PNG export downloaded": it says the export failed; a failure while measuring the content or saving the file also closes the window and says so (#89)
+- The text editor shows "Apply" and "Cancel" as soon as it opens, on a phone too, and keeps them in place below the fields, which scroll above them (#100)
 
 ## [1.2.0] - 2025-11-09
 
