@@ -6,6 +6,9 @@ All notable changes to PixCollage will be documented in this file.
 
 ### Added
 
+**Background colour**
+- The collage now has a white background by default, behind and between the photos, instead of being saved transparent there; another colour is chosen under "Background" in the size menu, and "None" gives the transparent image back (#92)
+
 **Update check on Android**
 - The Android app says when a newer version is published on GitHub, with "Update" (opens the new APK) and "Later" (asks again in seven days); once a day at most, never on the website
 - It also asks when coming back to the app left open, not only at start (#46)

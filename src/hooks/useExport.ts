@@ -230,6 +230,8 @@ export const useExport = ({
       // In grid mode, always export full canvas. In free mode, crop to content:
       // photos and stickers are Image nodes, texts and emojis are Text nodes.
       // With no photo nor sticker (no Image node), the whole canvas is saved.
+      // The background (a Rect of the canvas's size) is not content: it never
+      // makes the saved rectangle larger.
       if (gridMode === 'free') {
         const contentNodes = (stage.find('Image, Text') as Konva.Shape[])
           .filter((node) => node.visible());

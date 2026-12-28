@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { useDebounce } from '../hooks/useDebounce';
-import { Stage, Layer } from 'react-konva';
+import { Stage, Layer, Rect } from 'react-konva';
 import { useDropzone } from 'react-dropzone';
 import { useTranslation } from 'react-i18next';
 import { PhotoIcon, LanguageIcon } from '@heroicons/react/24/outline';
@@ -22,12 +22,15 @@ import { StickerPicker } from './modals/StickerPicker';
 import { UpdateBanner } from './UpdateBanner';
 import type { CanvasElement, ImageElement, TextElement, EmojiElement, StickerElement, TempCropData } from '../types/canvas';
 import { canvasPresets } from '../types/canvas';
+import { COLORS } from '../data/colors';
 import { useGrid } from '../hooks/useGrid';
 import { useImageHandlers } from '../hooks/useImageHandlers';
 import { useElementActions } from '../hooks/useElementActions';
 import { useTextEmoji } from '../hooks/useTextEmoji';
 import { useStickers } from '../hooks/useStickers';
 import { useExport } from '../hooks/useExport';
+
+const DEFAULT_BACKGROUND = '#FFFFFF';
 
 const PixCollage = () => {
   const { t, i18n } = useTranslation();
@@ -37,6 +40,8 @@ const PixCollage = () => {
   const [canvasSize, setCanvasSize] = useState({ width: 1080, height: 1080 }); // Carré par défaut
   const [selectedPreset, setSelectedPreset] = useState('square');
   const [showCanvasSizeMenu, setShowCanvasSizeMenu] = useState(false);
+  // One colour behind the whole collage; null draws none (transparent image)
+  const [backgroundColor, setBackgroundColor] = useState<string | null>(DEFAULT_BACKGROUND);
   const [isCropping, setIsCropping] = useState(false);
   const [snapRotation] = useState(true); // Snap rotation always enabled
   const [tempCropData, setTempCropData] = useState<TempCropData | null>(null);
@@ -437,6 +442,7 @@ const PixCollage = () => {
     elementActions.handleClear(); // Clear all elements
     grid.clearGrid(); // Clear grid zones
     setCanvasZoom(1); // Reset zoom
+    setBackgroundColor(DEFAULT_BACKGROUND); // A new collage starts white
     // The canvas area is kept between two collages: the new one starts
     // at its top left, not at the old one's scroll
     if (scrollRef.current) {
@@ -630,6 +636,19 @@ const PixCollage = () => {
                       ref={stageRef}
                       onClick={handleStageClick}
                     >
+                      {/* Background: under everything, takes no touch, not an element */}
+                      {backgroundColor && (
+                        <Layer listening={false}>
+                          <Rect
+                            x={0}
+                            y={0}
+                            width={canvasSize.width}
+                            height={canvasSize.height}
+                            fill={backgroundColor}
+                            listening={false}
+                          />
+                        </Layer>
+                      )}
                       {grid.gridMode === 'grid' ? (
                         <>
                           {/* Images clipped in zones */}
@@ -830,6 +849,34 @@ const PixCollage = () => {
                 </button>
               ))}
             </div>
+            <p className="font-semibold text-gray-800 mt-6 mb-3">
+              {t('canvas.background')}
+            </p>
+            <div className="grid grid-cols-5 gap-2">
+              {COLORS.map((color) => (
+                <button
+                  key={color}
+                  onClick={() => setBackgroundColor(color)}
+                  className={`w-full h-10 rounded-lg border-2 transition-transform hover:scale-110 ${
+                    backgroundColor === color ? 'border-indigo-600 ring-2 ring-indigo-300' : 'border-gray-300'
+                  }`}
+                  style={{ backgroundColor: color }}
+                  title={color}
+                  aria-pressed={backgroundColor === color}
+                />
+              ))}
+            </div>
+            <button
+              onClick={() => setBackgroundColor(null)}
+              className={`w-full mt-2 px-4 py-3 text-left text-sm rounded-lg transition-colors ${
+                backgroundColor === null
+                  ? 'bg-indigo-600 text-white font-medium'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+              aria-pressed={backgroundColor === null}
+            >
+              {t('canvas.backgroundNone')}
+            </button>
           </div>
         </div>
       )}
