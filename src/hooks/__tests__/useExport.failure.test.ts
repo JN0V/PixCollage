@@ -6,8 +6,9 @@ import { useExport } from '../useExport';
 
 // The export is run through its hook, in a browser (not native), on a
 // stand-in for the Konva stage holding two photos (Image nodes), in grid
-// mode. Its toDataURL fails as many times as a test asks, throwing as a
-// canvas too large would ("the image cannot be made"), then gives the
+// mode. Its toDataURL fails as many times as a test asks, throwing ("the
+// image cannot be made"; a canvas too large gives `data:,` in Chromium
+// instead, see useExport.emptyImage.test.ts), then gives the
 // PNG `data:image/png;base64,QUJD`. The element selected before the
 // export is "photo-2". Messages go through the app's own translations.
 vi.mock('@capacitor/core', () => ({
