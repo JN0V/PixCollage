@@ -19,7 +19,9 @@ import { screen, fireEvent, waitFor } from '@testing-library/react';
 //   holds a version number: the version passed at build time only goes
 //   up between openings. The stand-in is a module mock. No test imports
 //   the module itself, so code without it fails on the window the
-//   scenario expects, not on a missing file.
+//   scenario expects, not on a missing file. vitest builds a mocked
+//   module once and keeps it across resetModules, so WHATS_NEW is a
+//   getter: each read gives the list of the opening under way.
 // - the canvas: react-konva draws nothing, as in the app's other tests.
 
 type Change = { id: string; en: string; fr: string };
@@ -48,10 +50,16 @@ vi.mock('@capacitor/core', () => ({
   },
 }));
 
-// The list of changes this opening's APK ships.
+// The list of changes this opening's APK ships: read at each access, as
+// the mocked module itself is built once for the whole file.
 vi.mock('../data/whatsNew', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
-  return { ...actual, WHATS_NEW: shipped.list };
+  return {
+    ...actual,
+    get WHATS_NEW() {
+      return shipped.list;
+    },
+  };
 });
 
 vi.mock('react-konva', async () => {
