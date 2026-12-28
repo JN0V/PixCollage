@@ -44,6 +44,7 @@ All notable changes to PixCollage will be documented in this file.
 - Letting go of a crop handle no longer moves the red box: the sides not dragged stay where they were and the dragged side stays under the finger, so "Apply" keeps exactly what the box framed instead of cutting a strip off the photo's left and top (#77)
 - A grid saved before every cell is filled no longer shows the "+" button and the tint of its empty cells: they are hidden while the image is made and shown again after, also when saving fails; the lines between the cells stay as chosen under "Lines" (#68)
 - In grid mode, changing the layout keeps the photos already placed: each goes into a cell of the new layout, in the order of the old cells, covering it, centred and straight; photos the new layout has no room for are kept and come back in the next layout that has room. A photo put aside this way is no longer selected, so "Delete" cannot remove a photo nobody sees. Texts, emojis and stickers stay where they were, free mode is unchanged, and a new start still begins with empty cells (#72)
+- When the image of a collage cannot be made, the "Export in progress..." window closes by itself instead of staying open for good: a message says the export failed, the selection is given back and "Export" can be tapped again (#86)
 
 ## [1.2.0] - 2025-11-09
 

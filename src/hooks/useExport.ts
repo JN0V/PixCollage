@@ -325,6 +325,15 @@ export const useExport = ({
       let uri: string;
       try {
         uri = stage.toDataURL(exportOptions);
+      } catch {
+        // The image cannot be made (a canvas too large, for instance): the
+        // window closes, the collage and its selection are given back, and
+        // it is said, so that another export can be tried.
+        setToast(t('toast.exportFailed'));
+        setIsExporting(false);
+        setExportProgress(0);
+        setSelectedId(previousSelection);
+        return;
       } finally {
         marks.forEach((node) => node.visible(true));
       }

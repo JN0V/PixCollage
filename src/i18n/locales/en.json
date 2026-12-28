@@ -131,7 +131,8 @@
     "exportSaved": "Saved: Documents/{{filename}}",
     "exportUnavailable": "Export ready. Save/share unavailable",
     "exportDownloaded": "PNG export downloaded",
-    "cropFailed": "The crop failed: the photo is unchanged"
+    "cropFailed": "The crop failed: the photo is unchanged",
+    "exportFailed": "The export failed: try again"
   },
   "languages": {
     "en": "English",
