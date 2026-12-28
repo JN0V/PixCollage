@@ -828,7 +828,8 @@ const PixCollage = () => {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowCanvasSizeMenu(false)}>
           {/* Bounded by the screen (less the overlay's padding) and scrolled inside,
               so every size, colour and "None" can be reached on a small phone */}
-          <div className="bg-white rounded-xl shadow-2xl p-6 max-w-sm w-full max-h-full overflow-y-auto overscroll-contain" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-xl shadow-2xl max-w-sm w-full max-h-full flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="p-6 pb-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <h4 className="font-semibold text-gray-800 mb-4 text-lg">
               {t('canvas.size')}
             </h4>
@@ -879,6 +880,17 @@ const PixCollage = () => {
             >
               {t('canvas.backgroundNone')}
             </button>
+            </div>
+            {/* Outside the scrolled part, so it is always seen without scrolling:
+                a colour or "None" leaves the menu open, this closes it */}
+            <div className="px-6 pb-4 pt-2 shrink-0 border-t border-gray-100">
+              <button
+                onClick={() => setShowCanvasSizeMenu(false)}
+                className="w-full px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium"
+              >
+                {t('mobile.close')}
+              </button>
+            </div>
           </div>
         </div>
       )}
