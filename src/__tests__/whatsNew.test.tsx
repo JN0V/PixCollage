@@ -17,17 +17,17 @@ import { screen, fireEvent, waitFor } from '@testing-library/react';
 //   Each opening gets the list that version ships, so "an earlier
 //   version" is the same app opened before with a shorter list. No change
 //   holds a version number: the version passed at build time only goes
-//   up between openings. The stand-in is a module mock. No test imports
-//   the module itself, so code without it fails on the window the
-//   scenario expects, not on a missing file. vitest builds a mocked
-//   module once and keeps it across resetModules, so WHATS_NEW is a
-//   getter: each read gives the list of the opening under way.
+//   up between openings. No test imports the module itself, so code
+//   without it fails on the window the scenario expects, not on a
+//   missing file. A module mocked once with vi.mock is built once and
+//   keeps the list of the first opening, so each opening registers its
+//   own stand-in with vi.doMock after resetting the modules: WHATS_NEW is
+//   then a plain array, the list that opening's APK ships.
 // - the canvas: react-konva draws nothing, as in the app's other tests.
 
 type Change = { id: string; en: string; fr: string };
 
 const platform = vi.hoisted(() => ({ native: true }));
-const shipped = vi.hoisted(() => ({ list: [] as Array<{ id: string; en: string; fr: string }> }));
 const roots = vi.hoisted(() => [] as Array<{ unmount: () => void }>);
 
 vi.mock('react-dom/client', async (importOriginal) => {
@@ -49,18 +49,6 @@ vi.mock('@capacitor/core', () => ({
     isPluginAvailable: () => false,
   },
 }));
-
-// The list of changes this opening's APK ships: read at each access, as
-// the mocked module itself is built once for the whole file.
-vi.mock('../data/whatsNew', async (importOriginal) => {
-  const actual = await importOriginal<Record<string, unknown>>();
-  return {
-    ...actual,
-    get WHATS_NEW() {
-      return shipped.list;
-    },
-  };
-});
 
 vi.mock('react-konva', async () => {
   const React = await import('react');
@@ -130,9 +118,15 @@ async function openApp(options: { version: string; changes: Change[]; android?: 
   root.id = 'root';
   document.body.appendChild(root);
   platform.native = android;
-  shipped.list = changes.map((change) => ({ ...change }));
+  const list = changes.map((change) => ({ ...change }));
   vi.stubEnv('VITE_APP_VERSION', version);
   vi.resetModules();
+  // This opening's APK ships exactly this list.
+  vi.doUnmock('../data/whatsNew');
+  vi.doMock('../data/whatsNew', async (importOriginal) => {
+    const actual = await importOriginal<Record<string, unknown>>();
+    return { ...actual, WHATS_NEW: list };
+  });
   const { default: i18n } = await import('../i18n/config');
   await i18n.changeLanguage(lang);
   await import('../main');
@@ -220,6 +214,7 @@ afterEach(async () => {
   unmountApps();
   await new Promise((resolve) => setTimeout(resolve, 50));
   document.body.innerHTML = '';
+  vi.doUnmock('../data/whatsNew');
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -409,8 +404,9 @@ it('ships every change with its sentence in English and in French', async () => 
 // Clauses:
 // - every fetch fails and the phone reports it is offline, from the
 //   earlier version on;
-// - the start in 1.2.21, bringing B;
-// - the window lists B.
+// - the start in 1.2.21, whose APK ships B (its own stand-in, set up
+//   by that opening);
+// - the window lists B, under "What's new".
 // Cheapest wrong change: reading the changes from GitHub's release
 // notes (fails: nothing to read).
 it('shows the window with no network', async () => {
