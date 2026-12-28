@@ -131,7 +131,8 @@
     "exportSaved": "Enregistré: Documents/{{filename}}",
     "exportUnavailable": "Export prêt. Enregistrement/partage indisponible",
     "exportDownloaded": "Export PNG téléchargé",
-    "cropFailed": "Le recadrage a échoué : la photo est inchangée"
+    "cropFailed": "Le recadrage a échoué : la photo est inchangée",
+    "exportFailed": "L'export a échoué : réessayez"
   },
   "languages": {
     "en": "English",
