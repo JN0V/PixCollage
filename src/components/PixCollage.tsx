@@ -826,7 +826,9 @@ const PixCollage = () => {
       {/* Canvas size selector modal */}
       {showCanvasSizeMenu && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowCanvasSizeMenu(false)}>
-          <div className="bg-white rounded-xl shadow-2xl p-6 max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
+          {/* Bounded by the screen (less the overlay's padding) and scrolled inside,
+              so every size, colour and "None" can be reached on a small phone */}
+          <div className="bg-white rounded-xl shadow-2xl p-6 max-w-sm w-full max-h-full overflow-y-auto overscroll-contain" onClick={(e) => e.stopPropagation()}>
             <h4 className="font-semibold text-gray-800 mb-4 text-lg">
               {t('canvas.size')}
             </h4>
