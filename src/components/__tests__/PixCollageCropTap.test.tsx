@@ -374,8 +374,11 @@ it('keeps the red box when the empty canvas is tapped in crop mode, and Cancel t
 // each; the red box stays (in the document, still half size);
 // "Apply", waited until crop mode ends; the photo cropped (shown
 // 180×135, a new picture, its corner where it was, still straight).
+// The text editor is found by its placeholder: the photo stand-in's
+// own "turn" input is a textbox too.
 // Cheapest wrong change: ignoring taps on texts only: the emoji and
 // sticker rows fail on the red box.
+const textEditor = () => screen.queryByPlaceholderText('Enter your text...');
 const tapped: [string, () => HTMLElement][] = [
   ['text', () => screen.getAllByTestId('canvas-text').find((n) => n.textContent === 'New Text')!],
   ['emoji', () => screen.getAllByTestId('canvas-text').find((n) => n.textContent === '😀')!],
@@ -386,9 +389,9 @@ it.each(tapped)(
   async (_kind, target) => {
     await renderWithPhotos(1);
     fireEvent.click(screen.getByRole('button', { name: /^T\s*Texte?$/ }));
-    await waitFor(() => expect(screen.queryByRole('textbox')).not.toBeNull());
+    await waitFor(() => expect(textEditor()).not.toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+    await waitFor(() => expect(textEditor()).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: /Emoji$/ }));
     fireEvent.click(screen.getByRole('button', { name: '😀' }));
     fireEvent.click(screen.getByRole('button', { name: /Sticker$/ }));
