@@ -17,6 +17,11 @@ export interface WhatsNewChange {
 
 export const WHATS_NEW: WhatsNewChange[] = [
   {
+    id: 'crop-stays-on-its-photo',
+    en: 'While you crop a photo, a tap beside it no longer changes another photo.',
+    fr: "Pendant que vous recadrez une photo, un appui à côté ne modifie plus une autre photo.",
+  },
+  {
     id: 'toolbar-text-new-in-english',
     en: 'In English, the toolbar now reads Text and New instead of French words.',
     fr: 'En anglais, la barre d’outils affiche maintenant Text et New au lieu de mots français.',

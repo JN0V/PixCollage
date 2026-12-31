@@ -121,8 +121,11 @@ async function openApp(options: { version: string; changes: Change[]; android?: 
   const list = changes.map((change) => ({ ...change }));
   vi.stubEnv('VITE_APP_VERSION', version);
   vi.resetModules();
-  // This opening's APK ships exactly this list.
-  vi.doUnmock('../data/whatsNew');
+  // This opening's APK ships exactly this list. The new stand-in replaces
+  // the last opening's: no vi.doUnmock before it, as vitest resolves the
+  // queued unmock and mock of one module at the same time and applies
+  // them in the order they resolve, so on a busy machine the unmock could
+  // land last and the app would read the real list.
   vi.doMock('../data/whatsNew', async (importOriginal) => {
     const actual = await importOriginal<Record<string, unknown>>();
     return { ...actual, WHATS_NEW: list };
@@ -214,7 +217,8 @@ afterEach(async () => {
   unmountApps();
   await new Promise((resolve) => setTimeout(resolve, 50));
   document.body.innerHTML = '';
-  vi.doUnmock('../data/whatsNew');
+  // No vi.doUnmock here: it would be resolved with the next opening's
+  // vi.doMock, in either order (see openApp).
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
