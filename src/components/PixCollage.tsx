@@ -601,7 +601,8 @@ const PixCollage = () => {
                 className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl overflow-auto border border-gray-200 shadow-inner" 
                 style={{ 
                   height: Math.min(
-                    canvasSize.height + 40,
+                    // The fit's margins: 80 px for the padding and the label
+                    canvasSize.height + 80,
                     window.innerHeight - 200,
                     toolbarRoom ?? Infinity,
                   ),
