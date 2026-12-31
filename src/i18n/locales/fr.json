@@ -84,7 +84,9 @@
     "cancel": "Annuler",
     "close": "Fermer",
     "language": "Langue",
-    "grid": "Grille"
+    "grid": "Grille",
+    "text": "Texte",
+    "new": "Nouveau"
   },
   "composition": {
     "newTitle": "Nouvelle Composition",

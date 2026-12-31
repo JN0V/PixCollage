@@ -17,6 +17,11 @@ export interface WhatsNewChange {
 
 export const WHATS_NEW: WhatsNewChange[] = [
   {
+    id: 'toolbar-text-new-in-english',
+    en: 'In English, the toolbar now reads Text and New instead of French words.',
+    fr: 'En anglais, la barre d’outils affiche maintenant Text et New au lieu de mots français.',
+  },
+  {
     id: 'text-editor-buttons-on-screen',
     en: 'The text editor now shows Apply and Cancel as soon as it opens.',
     fr: "L'éditeur de texte affiche maintenant Appliquer et Annuler dès son ouverture.",

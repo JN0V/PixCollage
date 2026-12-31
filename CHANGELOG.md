@@ -38,6 +38,7 @@ A change the app's user sees also gets its sentence for the Android app's "What'
 - Integrated `MobileFiltersPanel` component
 
 ### Fixed
+- In English, the phone toolbar's text and new collage buttons now read "Text" and "New" instead of "Texte" and "Nouveau"; they still read "Texte" and "Nouveau" in French (#109)
 - Filter panel labels, its reset button and close hover text, and the canvas size dialog title are now translated (no more French or raw keys such as `mobile.reset` and `canvas.size` in English)
 - Short messages show again for 2.2 seconds, above the export window: images added, where an Android export was saved or that saving and sharing were unavailable, and the web export download (lost since 1.2.0)
 - A free mode export now keeps the texts, emojis and stickers placed beside the photos, instead of cutting the image to the photos' box
