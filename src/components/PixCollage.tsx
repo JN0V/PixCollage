@@ -298,10 +298,25 @@ const PixCollage = () => {
     };
   }, []);
 
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
+  // The width the fit may use: the work area's, less what the toolbar open at
+  // the side covers of it (it is fixed over the page's right edge)
+  const sideToolbarRoom = useCallback((area: HTMLElement) => {
+    const width = area.clientWidth;
+    const toolbar = toolbarRef.current;
+    if (!isLandscape || mobileToolbarCollapsed || !toolbar) return width;
+    const toolbarLeft = toolbar.getBoundingClientRect().left;
+    const areaLeft = area.getBoundingClientRect().left + area.clientLeft;
+    const room = Math.floor(toolbarLeft - areaLeft);
+    // A toolbar not to the right of the area's left edge covers none of it
+    return room > 0 && room < width ? room : width;
+  }, [isLandscape, mobileToolbarCollapsed]);
+
   const zoomToFit = useCallback(() => {
     if (!scrollRef.current) return;
     const container = scrollRef.current;
-    const containerWidth = container.clientWidth - 40; // Padding
+    const containerWidth = sideToolbarRoom(container) - 40; // Padding
     const containerHeight = container.clientHeight - 80; // Padding + indicator
     
     const scaleX = containerWidth / canvasSize.width;
@@ -314,11 +329,10 @@ const PixCollage = () => {
     // A fitted canvas is shown from its top-left
     container.scrollTop = 0;
     container.scrollLeft = 0;
-  }, [canvasSize]);
+  }, [canvasSize, sideToolbarRoom]);
 
   // The toolbar held upright and open covers the bottom of the screen: the
   // work area ends at its top edge (null: no such limit, the area as before)
-  const toolbarRef = useRef<HTMLDivElement>(null);
   const [toolbarRoom, setToolbarRoom] = useState<number | null>(null);
   const toolbarShown = !(filtersPanelShown && !isLandscape);
   const measureToolbarRoom = useCallback(() => {
@@ -345,6 +359,51 @@ const PixCollage = () => {
     window.addEventListener('resize', measureToolbarRoom);
     return () => window.removeEventListener('resize', measureToolbarRoom);
   }, [measureToolbarRoom]);
+
+  // The room the page leaves the work area for it not to scroll as a whole:
+  // the window's height less what is above the area and below it (the
+  // header, the paddings, the line under the card). That is the same
+  // whatever the area's height, so it settles at once; measured again when
+  // the line under the card comes, goes or changes, and on a resize.
+  const pageRef = useRef<HTMLDivElement>(null);
+  const pageContentRef = useRef<HTMLDivElement>(null);
+  const [pageRoom, setPageRoom] = useState<number | null>(null);
+  const pageRoomRef = useRef<number | null>(null);
+  // The page's bottom padding (room for the toolbar on a narrow screen)
+  // changes only with the window's width: read on mount and on a resize
+  const pagePadding = useRef(0);
+  const readPagePadding = useCallback(() => {
+    if (!pageRef.current) return;
+    pagePadding.current = parseFloat(getComputedStyle(pageRef.current).paddingBottom) || 0;
+  }, []);
+  const measurePageRoom = useCallback(() => {
+    const content = pageContentRef.current;
+    const area = scrollRef.current;
+    if (!content || !area) return;
+    const areaBox = area.getBoundingClientRect();
+    const above = areaBox.top + window.scrollY;
+    const below = content.getBoundingClientRect().bottom - areaBox.bottom + pagePadding.current;
+    const room = Math.floor(window.innerHeight - Math.max(above, 0) - Math.max(below, 0));
+    // No update at all when unchanged: not even a render that bails out
+    if (room === pageRoomRef.current) return;
+    pageRoomRef.current = room;
+    setPageRoom(room);
+  }, []);
+  useLayoutEffect(() => {
+    readPagePadding();
+  }, [readPagePadding]);
+  const summaryShown = elements.length > 0 || grid.gridMode === 'grid';
+  useLayoutEffect(() => {
+    measurePageRoom();
+  }, [measurePageRoom, summaryShown, selectedId, t]);
+  useEffect(() => {
+    const onResize = () => {
+      readPagePadding();
+      measurePageRoom();
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [readPagePadding, measurePageRoom]);
 
   // The toolbar's own box can change without any state of ours: its bottom
   // offset (the safe area, set after the first render) or its rows. A stable
@@ -575,8 +634,8 @@ const PixCollage = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 pb-24 md:pb-0">
-      <div className="container mx-auto p-3 sm:p-6 max-w-7xl">
+    <div ref={pageRef} className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 pb-24 md:pb-0">
+      <div ref={pageContentRef} className="container mx-auto p-3 sm:p-6 max-w-7xl">
         {/* Header */}
         <div className="text-center mb-4 sm:mb-8">
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-2">
@@ -601,8 +660,13 @@ const PixCollage = () => {
                 className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl overflow-auto border border-gray-200 shadow-inner" 
                 style={{ 
                   height: Math.min(
-                    // The fit's margins: 80 px for the padding and the label
-                    canvasSize.height + 80,
+                    // The fit's margins, 80 px for the padding and the label,
+                    // where the page has room for them; never less than the
+                    // canvas and 40 px, the area as it was before
+                    Math.min(
+                      canvasSize.height + 80,
+                      Math.max(canvasSize.height + 40, pageRoom ?? Infinity),
+                    ),
                     window.innerHeight - 200,
                     toolbarRoom ?? Infinity,
                   ),
