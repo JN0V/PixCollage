@@ -99,6 +99,17 @@ const ROOMY: Layout = {
   toolbarTop: 1800 - 344,
 };
 
+// A large window, 1500×1400: the work area 1400 px wide, its height not
+// given by hand but read from the app's own style (its `style.height`),
+// as a browser lays it out; the room down to the window's bottom
+// (1400 − 102) is larger than any cap the app sets.
+const LARGE: Layout = {
+  window: { width: 1500, height: 1400 },
+  area: { top: 102, width: 1400, height: 1400 - 102 },
+  followStyle: true,
+  toolbarTop: 1400 - 344,
+};
+
 let layout: Layout = PHONE;
 
 function isWorkArea(el: Element): boolean {
@@ -370,6 +381,28 @@ describe('PixCollage fit to the work area', () => {
   // Cheapest wrong change: dropping the cap at 1 from the fit; this fails.
   it('never fits the canvas above 100% when the window has room for it', async () => {
     await startFreeCollageWithPhoto(ROOMY);
+    await sleep(500);
+
+    expect(sizeLabel()).toBe('1080 × 1080 px • 100%');
+  }, 15000);
+
+  // Never enlarged, in a large window
+  // Given a 1500×1400 window, with room for the 1080×1080 canvas and its
+  // margins, and "Free Mode", When the collage opens (the first photo
+  // added), Then the label reads `1080 × 1080 px • 100%`: the work area's
+  // own height cap leaves the fit the room for the canvas and its
+  // margins, and the fit never goes above 100%.
+  // Clauses: the large window (innerWidth 1500, innerHeight 1400: no
+  // toolbar room cap, the window's cap 1200); the work area's height
+  // not given by hand: read from the app's `style.height` (today 1120,
+  // so the fit gets 1040 px and reads 96%); the collage opens (free
+  // mode, first photo through the file input, timers left to run); the
+  // label exactly `1080 × 1080 px • 100%`, not 96%, nor above 100%.
+  // Cheapest wrong change: removing the 100% ceiling while widening the
+  // area (it would read 104% or more): fails the exact label; leaving
+  // the cap at canvas height + 40: reads 96% and fails.
+  it('fits the 1080×1080 canvas at 100% in a 1500×1400 window, the work area height read from the app', async () => {
+    await startFreeCollageWithPhoto(LARGE);
     await sleep(500);
 
     expect(sizeLabel()).toBe('1080 × 1080 px • 100%');
