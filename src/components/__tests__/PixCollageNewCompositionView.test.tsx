@@ -136,7 +136,7 @@ describe('PixCollage new composition: the canvas area and Cancel', () => {
   it('starts the new grid at the top left of the canvas area, not at the old scroll', async () => {
     const area = await renderScrolledFreeCollage();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nouveau' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New' }));
     fireEvent.click(screen.getByRole('button', { name: /Grid Mode/ }));
     fireEvent.click(screen.getByRole('button', { name: /^2 Colonnes/ }));
 
@@ -148,7 +148,7 @@ describe('PixCollage new composition: the canvas area and Cancel', () => {
   it('starts a new free collage at the top left of the canvas area', async () => {
     const area = await renderScrolledFreeCollage();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nouveau' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New' }));
     fireEvent.click(screen.getByRole('button', { name: /Free Mode/ }));
 
     expect(await screen.findByText('Start your collage!')).toBeTruthy();
@@ -159,7 +159,7 @@ describe('PixCollage new composition: the canvas area and Cancel', () => {
   it('keeps the scroll of the collage when New is cancelled', async () => {
     const area = await renderScrolledFreeCollage();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nouveau' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New' }));
     fireEvent.click(screen.getByRole('button', { name: /Grid Mode/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
@@ -179,7 +179,7 @@ describe('PixCollage new composition: the canvas area and Cancel', () => {
     expect(screen.getByText(/^2 zones • 1920×1080px/)).toBeTruthy();
     await addTwoPhotos(container);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nouveau' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New' }));
     fireEvent.click(screen.getByRole('button', { name: /Grid Mode/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
@@ -198,7 +198,7 @@ describe('PixCollage new composition: the canvas area and Cancel', () => {
     await i18n.changeLanguage(lang);
     render(<PixCollage />);
     fireEvent.click(screen.getByRole('button', { name: lang === 'en' ? /Free Mode/ : /Mode Libre/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Nouveau' }));
+    fireEvent.click(screen.getByRole('button', { name: lang === 'en' ? 'New' : 'Nouveau' }));
 
     const scrolling = screen.getByTestId('new-composition-scroll');
     expect(scrolling.contains(screen.getByRole('button', { name: cancel }))).toBe(false);

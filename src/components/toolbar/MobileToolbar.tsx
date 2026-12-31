@@ -203,7 +203,7 @@ const MobileToolbarInner: React.FC<MobileToolbarProps> = ({
                 className="flex flex-col items-center justify-center gap-1 px-3 py-3 min-h-[56px] text-xs font-medium rounded-xl bg-blue-100 text-blue-700 active:scale-95 transition-transform"
               >
                 <span className="text-lg font-bold">T</span>
-                <span>Texte</span>
+                <span>{t('mobile.text')}</span>
               </button>
 
               <button
@@ -304,7 +304,7 @@ const MobileToolbarInner: React.FC<MobileToolbarProps> = ({
                   <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                   </svg>
-                  <span className="text-[10px]">Nouveau</span>
+                  <span className="text-[10px]">{t('mobile.new')}</span>
                 </button>
               )}
 
