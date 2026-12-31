@@ -119,7 +119,7 @@ async function renderCollageOfTwoPhotosAndAText() {
   const files = [1, 2].map((i) => new File(['png'], `photo-${i}.png`, { type: 'image/png' }));
   fireEvent.change(input, { target: { files } });
   await screen.findByText(/^2 elements • 1080×1080px/, undefined, { timeout: 3000 });
-  fireEvent.click(screen.getByRole('button', { name: /Texte/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^T ?Text$/ }));
   await screen.findByText(/^3 elements • 1080×1080px/, undefined, { timeout: 3000 });
   // Adding a text opens its editor (#66): close it, the text kept.
   expect(document.querySelector('textarea')).not.toBeNull();
@@ -134,11 +134,11 @@ describe('PixCollage new composition', () => {
   // still reads "3 elements"; the mode, the canvas size and the zoom
   // are as they were.
   // Clauses: two photos and a text (two files picked, the toolbar's
-  // Texte, the status line at 3 elements before); a canvas size not
+  // Text, the status line at 3 elements before); a canvas size not
   // the default (the toolbar's size menu, Facebook Post 1200×630,
   // the status line at `3 elements • 1200×630px`); a zoom not the
   // default (Zoom+ once: the indicator at `1200 × 630 px • 110%`);
-  // New (the toolbar's Nouveau, the window shows); Cancel (a button
+  // New (the toolbar's New, the window shows); Cancel (a button
   // named Cancel, clicked); the window closes (heading New
   // Composition gone); still 3 elements, in free mode, at 1200×630
   // (the status line, its free mode form, reads
@@ -155,7 +155,7 @@ describe('PixCollage new composition', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zoom+' }));
     expect(screen.getByText('1200 × 630 px • 110%')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nouveau' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New' }));
     expect(screen.getByRole('heading', { name: 'New Composition' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
@@ -175,7 +175,7 @@ describe('PixCollage new composition', () => {
   it('empties the canvas when New then Free Mode is chosen', async () => {
     await renderCollageOfTwoPhotosAndAText();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nouveau' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New' }));
     fireEvent.click(screen.getByRole('button', { name: /Free Mode/ }));
 
     expect(await screen.findByText('Start your collage!')).toBeTruthy();
@@ -196,7 +196,7 @@ describe('PixCollage new composition', () => {
   it('leaves the two cells empty and no element when New then a layout is chosen', async () => {
     await renderCollageOfTwoPhotosAndAText();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nouveau' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New' }));
     fireEvent.click(screen.getByRole('button', { name: /Grid Mode/ }));
     fireEvent.click(screen.getByRole('button', { name: /^2 Colonnes/ }));
 
