@@ -55,6 +55,7 @@ A change the app's user sees also gets its sentence for the Android app's "What'
 - When the image of a collage cannot be made, the "Export in progress..." window closes by itself instead of staying open for good: a message says the export failed, the selection is given back and "Export" can be tapped again (#86)
 - An export whose image comes out empty (what Chromium gives for a canvas too large) no longer saves a 0-byte file nor says "PNG export downloaded": it says the export failed; a failure while measuring the content or saving the file also closes the window and says so (#89)
 - The text editor shows "Apply" and "Cancel" as soon as it opens, on a phone too, and keeps them in place below the fields, which scroll above them (#100)
+- The "Contrast" slider changes the photo again: at 0 % its light and dark parts become one grey, at 200 % they are strongly contrasted, on screen and in the saved image (#108)
 
 ## [1.2.0] - 2025-11-09
 

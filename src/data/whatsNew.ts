@@ -17,6 +17,11 @@ export interface WhatsNewChange {
 
 export const WHATS_NEW: WhatsNewChange[] = [
   {
+    id: 'contrast-slider-works',
+    en: 'The Contrast slider now changes the photo, on screen and in the saved image.',
+    fr: "Le curseur Contraste modifie maintenant la photo, à l'écran et dans l'image enregistrée.",
+  },
+  {
     id: 'text-editor-buttons-on-screen',
     en: 'The text editor now shows Apply and Cancel as soon as it opens.',
     fr: "L'éditeur de texte affiche maintenant Appliquer et Annuler dès son ouverture.",
