@@ -421,7 +421,7 @@ it('cuts a free mode export to the photo, not to the background', async () => {
 // Given a collage with a black background, When I tap "New" and start
 // again, Then the background is white.
 // Clauses: black (swatch #000000, seen black first); "New" (the
-// toolbar's Nouveau); start again (Free Mode, then a photo, which
+// toolbar's New); start again (Free Mode, then a photo, which
 // shows the canvas); white (the canvas rectangle's fill #FFFFFF).
 // Cheapest wrong change: the colour kept across "New"; fails.
 it('starts a new collage with a white background', async () => {
@@ -430,7 +430,7 @@ it('starts a new collage with a white background', async () => {
   fireEvent.click(screen.getByTitle('#000000'));
   expectBackground('#000000');
 
-  fireEvent.click(screen.getByRole('button', { name: 'Nouveau' }));
+  fireEvent.click(screen.getByRole('button', { name: 'New' }));
   fireEvent.click(screen.getByRole('button', { name: /Free Mode/ }));
   await waitFor(() => expect(stageEl()).toBeNull());
   await addPhotos(container, 1);

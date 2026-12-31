@@ -84,7 +84,9 @@
     "close": "Close",
     "language": "Language",
     "grid": "Grid",
-    "delete": "Delete"
+    "delete": "Delete",
+    "text": "Text",
+    "new": "New"
   },
   "composition": {
     "newTitle": "New Composition",

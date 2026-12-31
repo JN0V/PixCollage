@@ -39,6 +39,7 @@ A change the app's user sees also gets its sentence for the Android app's "What'
 
 ### Fixed
 - In crop mode, a tap on another photo, a text, an emoji, a sticker or the empty canvas no longer changes anything: the crop stays on its photo until "Apply" or "Cancel", which give that photo back its angle, and the other photo is no longer turned or cut to a strip (#99)
+- In English, the phone toolbar's text and new collage buttons now read "Text" and "New" instead of "Texte" and "Nouveau"; they still read "Texte" and "Nouveau" in French (#109)
 - Filter panel labels, its reset button and close hover text, and the canvas size dialog title are now translated (no more French or raw keys such as `mobile.reset` and `canvas.size` in English)
 - Short messages show again for 2.2 seconds, above the export window: images added, where an Android export was saved or that saving and sharing were unavailable, and the web export download (lost since 1.2.0)
 - A free mode export now keeps the texts, emojis and stickers placed beside the photos, instead of cutting the image to the photos' box
@@ -56,6 +57,7 @@ A change the app's user sees also gets its sentence for the Android app's "What'
 - When the image of a collage cannot be made, the "Export in progress..." window closes by itself instead of staying open for good: a message says the export failed, the selection is given back and "Export" can be tapped again (#86)
 - An export whose image comes out empty (what Chromium gives for a canvas too large) no longer saves a 0-byte file nor says "PNG export downloaded": it says the export failed; a failure while measuring the content or saving the file also closes the window and says so (#89)
 - The text editor shows "Apply" and "Cancel" as soon as it opens, on a phone too, and keeps them in place below the fields, which scroll above them (#100)
+- The "Contrast" slider changes the photo again: at 0 % its light and dark parts become one grey, at 200 % they are strongly contrasted, on screen and in the saved image (#108)
 
 ## [1.2.0] - 2025-11-09
 

@@ -133,7 +133,10 @@ const ImageElementInner: React.FC<ImageElementProps> = ({
     if (filtersToApply.length > 0) {
       node.filters(filtersToApply);
       node.brightness((imgFilters.brightness - 100) / 100);
-      node.contrast((imgFilters.contrast - 100) / 100);
+      // Konva's Contrast filter takes -100 to 100 (its effect grows as
+      // ((v + 100) / 100)²), not -1 to 1: a slider at 0 % gives -100, flat
+      // grey, and at 200 % gives 100, four times the contrast.
+      node.contrast(imgFilters.contrast - 100);
       node.blurRadius(imgFilters.blur || 0);
       node.saturation((imgFilters.saturation - 100) / 100);
     }
