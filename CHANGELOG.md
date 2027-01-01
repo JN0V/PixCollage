@@ -58,6 +58,7 @@ A change the app's user sees also gets its sentence for the Android app's "What'
 - An export whose image comes out empty (what Chromium gives for a canvas too large) no longer saves a 0-byte file nor says "PNG export downloaded": it says the export failed; a failure while measuring the content or saving the file also closes the window and says so (#89)
 - The text editor shows "Apply" and "Cancel" as soon as it opens, on a phone too, and keeps them in place below the fields, which scroll above them (#100)
 - The "Contrast" slider changes the photo again: at 0 % its light and dark parts become one grey, at 200 % they are strongly contrasted, on screen and in the saved image (#108)
+- The Android app is built with Capacitor 7.6.9 instead of 7.4.4, which closes a published hole: a link to Capacitor's internal HTTP proxy path could load a remote page with the app's own rights (GHSA-rvm3-566m-v7fv, CVE-2026-103922)
 
 ## [1.2.0] - 2025-11-09
 
