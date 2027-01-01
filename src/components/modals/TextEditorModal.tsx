@@ -220,8 +220,10 @@ const TextEditorModalInner: React.FC<TextEditorModalProps> = ({
           </div>
         </div>
 
-        {/* Actions: outside the scrolling part, always on screen */}
-        <div className="flex gap-2 shrink-0 px-6 pt-4 pb-6 border-t border-gray-200">
+        {/* Actions: outside the scrolling part, always on screen.
+            Side by side when both words fit; each on its own line when they
+            don't (a long word at large text or on a narrow screen), never cut. */}
+        <div className="flex flex-wrap gap-2 shrink-0 px-6 pt-4 pb-6 border-t border-gray-200">
           <button
             onClick={handleSave}
             disabled={!text.trim()}
