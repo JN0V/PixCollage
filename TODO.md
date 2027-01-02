@@ -38,7 +38,7 @@ These optimizations are documented for future reference if performance becomes a
 
 ## Current Optimizations (v1.2.1)
 
-✅ All components memoized with `React.memo()`
+✅ Components of `canvas/`, `modals/` and `panels/`, the mobile toolbar, the grid selector and the grid line settings memoized with `React.memo()`
 ✅ Callbacks memoized with `useCallback()`
 ✅ Expensive calculations memoized with `useMemo()`
 ✅ Safe area detection for Android navigation bar
