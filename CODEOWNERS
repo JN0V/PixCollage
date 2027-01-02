@@ -24,6 +24,9 @@
 /android/gradlew.bat @JN0V
 
 # What decides which tests run: a fix cannot switch off its own proof.
+/.npmrc @JN0V
+/npm-shrinkwrap.json @JN0V
 /package.json @JN0V
 /package-lock.json @JN0V
+/postcss.config.js @JN0V
 /vitest.config.ts @JN0V
