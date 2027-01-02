@@ -22,3 +22,8 @@
 /android/gradle/wrapper/ @JN0V
 /android/gradlew @JN0V
 /android/gradlew.bat @JN0V
+
+# What decides which tests run: a fix cannot switch off its own proof.
+/package.json @JN0V
+/package-lock.json @JN0V
+/vitest.config.ts @JN0V
