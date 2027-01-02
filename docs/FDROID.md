@@ -1,7 +1,7 @@
 <!-- workline
 sources: [package.json, capacitor.config.ts, android/variables.gradle, android/app/src/main/AndroidManifest.xml]
 checked: 5020caf
-judged: c8e33f8
+judged: c255561
 -->
 # F-Droid Compliance Guide
 
