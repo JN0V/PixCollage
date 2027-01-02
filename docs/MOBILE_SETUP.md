@@ -10,16 +10,21 @@ This project can be embedded into native shells using Capacitor.
 ## 1) Install dependencies
 
 ```bash
-npm i @capacitor/core
-npm i -D @capacitor/cli
+npm install
 ```
 
-Optionally add platforms:
+This installs Capacitor and its Android platform. The Android project is already
+in `android/`: there is nothing to add.
+
+The iOS project is not in the repository. To create it in `ios/`:
 
 ```bash
-npx cap add android
+npm install @capacitor/ios@7
 npx cap add ios
 ```
+
+Keep the `@7`: the iOS package must have the same major version as
+`@capacitor/core`. Building the app then takes a Mac with Xcode and CocoaPods.
 
 ## 2) Configuration
 
@@ -48,7 +53,7 @@ npx cap sync
 
 ```bash
 npx cap open android
-npx cap open ios
+npx cap open ios      # on a Mac, once the iOS project is created
 ```
 
 ## Notes

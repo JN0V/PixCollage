@@ -34,7 +34,7 @@ A modern, mobile-first photo collage application built with React, TypeScript, a
 
 ### Prerequisites
 
-- Node.js 18+ and npm
+- Node.js 20.19+ or 22.12+, and npm
 - Android SDK (for mobile build)
 
 ### Installation

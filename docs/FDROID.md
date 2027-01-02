@@ -24,7 +24,7 @@ This project is intended to be published on F-Droid. Follow these requirements t
 ## 3) Reproducible build instructions
 - Use deterministic builds as much as possible.
 - Build steps:
-  1. Install NodeJS LTS and Java SDK 11+.
+  1. Install NodeJS LTS and Java SDK 21.
   2. Install Android SDK / Android build tools.
   3. Install project deps:
      - `npm ci` (preferred for reproducibility)
