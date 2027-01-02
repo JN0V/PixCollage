@@ -85,6 +85,12 @@ The Android app built with a `VITE_APP_VERSION` asks GitHub for the [latest rele
 - **Nothing shows**: without network, or on the website.
 - **Never checks**: a build without `VITE_APP_VERSION`.
 
+Each change of the app on `main` publishes a pre-release, which the app does not offer. To offer one, with all the changes before it, make it the latest release:
+
+```bash
+gh release edit v1.2.3 --prerelease=false --latest
+```
+
 Keystores (`*.jks`, `*.keystore`) are never checked in.
 
 ## Project Structure
