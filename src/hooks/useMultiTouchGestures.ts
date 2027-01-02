@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Konva from 'konva';
 import { logger } from '../utils/logger';
 
@@ -64,6 +64,10 @@ export const useMultiTouchGestures = ({
     initialScale: { x: 1, y: 1 },
     initialRotation: 0,
   });
+  // Whether a two-finger gesture is running, set at once (not on the
+  // next render), so that its end is saved once even when the touchend
+  // reaches both the node and the stage.
+  const activeRef = useRef(false);
 
   const handleTouchStart = useCallback((e: Konva.KonvaEventObject<TouchEvent>) => {
     if (!enabled) return;
@@ -74,6 +78,7 @@ export const useMultiTouchGestures = ({
     // Si multi-touch était actif mais qu'on a maintenant moins de 2 doigts, terminer le multi-touch
     if (state.isActive && evt.touches.length < 2) {
       logger.gesture('Multi-touch RESET - not enough fingers');
+      activeRef.current = false;
       setState({
         isActive: false,
         startDistance: null,
@@ -97,6 +102,7 @@ export const useMultiTouchGestures = ({
       const distance = getTouchDistance(touch1, touch2);
       const angle = getTouchAngle(touch1, touch2);
 
+      activeRef.current = true;
       logger.gesture(`Multi-touch START - distance: ${distance.toFixed(0)} angle: ${angle.toFixed(1)}`);
 
       setState({
@@ -146,7 +152,8 @@ export const useMultiTouchGestures = ({
     logger.gesture(`TouchEnd - remaining: ${evt.touches.length} wasActive: ${state.isActive}`);
 
     // Fin du geste multi-touch dès qu'on passe SOUS 2 doigts
-    if (state.isActive && evt.touches.length < 2) {
+    if (state.isActive && activeRef.current && evt.touches.length < 2) {
+      activeRef.current = false;
       const node = nodeRef.current;
       if (node) {
         let rotation = node.rotation();
@@ -181,6 +188,34 @@ export const useMultiTouchGestures = ({
       });
     }
   }, [enabled, state.isActive, nodeRef, snapRotation, onTransformEnd]);
+
+  // The fingers may leave the node while they turn or pinch it (it turns
+  // around its top-left corner, not around them): konva then hands their
+  // moves and their lifting to the stage, not to the node. While the
+  // gesture runs, listen on the stage too, so that it follows the fingers
+  // and is saved whenever it ends, wherever the fingers are lifted.
+  const moveRef = useRef(handleTouchMove);
+  const endRef = useRef(handleTouchEnd);
+  moveRef.current = handleTouchMove;
+  endRef.current = handleTouchEnd;
+  useEffect(() => {
+    if (!state.isActive) return;
+    const node = nodeRef.current;
+    // A node not drawn on a stage (yet) has nothing beyond itself to hear.
+    const stage = typeof node?.getStage === 'function' ? node.getStage() : null;
+    if (!stage) return;
+    const onMove = (e: Konva.KonvaEventObject<TouchEvent>) => {
+      if (e.target === nodeRef.current) return;
+      moveRef.current(e);
+    };
+    const onEnd = (e: Konva.KonvaEventObject<TouchEvent>) => endRef.current(e);
+    stage.on('touchmove.multitouch', onMove);
+    stage.on('touchend.multitouch touchcancel.multitouch', onEnd);
+    return () => {
+      stage.off('touchmove.multitouch', onMove);
+      stage.off('touchend.multitouch touchcancel.multitouch', onEnd);
+    };
+  }, [state.isActive, nodeRef]);
 
   return {
     isMultiTouchActive: state.isActive,
